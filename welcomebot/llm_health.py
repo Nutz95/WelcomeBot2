@@ -4,23 +4,24 @@ import asyncio
 import time
 
 from welcomebot.flow_settings import FlowSettings
-from welcomebot.llm_backend import LlmBackend
+from welcomebot.llm_catalog import LlmCatalog
 from welcomebot.llm_health_snapshot import LlmHealthSnapshot
 from welcomebot.llm_lamp import LlmLamp
 from welcomebot.llm_response_error import LlmResponseError
-from welcomebot.llm_timeout import LlmTimeout
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
-from welcomebot.model_load_parser import parse_model_load
+from welcomebot.llm_session import LlmSession
+from welcomebot.llm_timeout import LlmTimeout
 from welcomebot.model_load_state import ModelLoadState
 from welcomebot.probe_result import probe_accepted
 
 
-class LmStudioHealth:
-    """Polls the model list often and the JSON probe on a slower cadence."""
+class LlmHealth:
+    """Polls the catalog often and the JSON probe on a slower cadence."""
 
     def __init__(
         self,
-        client: LlmBackend,
+        client: LlmSession,
+        catalog: LlmCatalog,
         runtime: LlmRuntimeExpectations,
         flow: FlowSettings,
         model_id: str,
@@ -29,6 +30,7 @@ class LmStudioHealth:
         probe_schema: str,
     ) -> None:
         self._client = client
+        self._catalog = catalog
         self._runtime = runtime
         self._flow = flow
         self._model_id = model_id
@@ -53,13 +55,11 @@ class LmStudioHealth:
     async def refresh(self) -> None:
         """Check the server, then the JSON probe when the model is ready."""
         try:
-            payload = await self._client.fetch_models()
+            state = await self._catalog.read_state(self._model_id)
         except (LlmTimeout, LlmResponseError):
             self._structured_ok = False
             self._current = self._snapshot(LlmLamp.off, self._flow.llm_detail_down)
             return
-        try:
-            state = parse_model_load(payload, self._model_id)
         except ValueError:
             self._structured_ok = False
             self._current = self._snapshot(LlmLamp.warn, self._flow.llm_detail_model_list)

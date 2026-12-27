@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ModelLoadState:
-    """Result of reading LM Studio's native model list."""
+    """Result of reading whether the configured model is loaded."""
 
     found: bool
     loaded: bool

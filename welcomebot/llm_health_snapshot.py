@@ -1,4 +1,4 @@
-"""Last known LM Studio health, safe to show in the UI."""
+"""Last known LLM health, safe to show in the UI."""
 
 from dataclasses import dataclass
 

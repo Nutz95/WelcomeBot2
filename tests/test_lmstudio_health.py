@@ -2,24 +2,25 @@
 
 import asyncio
 
-from tests.fakes.fake_llm_backend import FakeLlmBackend
+from tests.fakes.fake_llm_catalog import FakeLlmCatalog
+from tests.fakes.fake_llm_client import FakeLlmClient
 from welcomebot.flow_loader import load_flow
+from welcomebot.llm_health import LlmHealth
 from welcomebot.llm_lamp import LlmLamp
 from welcomebot.llm_runtime_loader import load_llm_runtime
-from welcomebot.lmstudio_health import LmStudioHealth
+from welcomebot.model_load_state import ModelLoadState
 from welcomebot.repo_paths import config_path
 
-_MODELS = (
-    '{"data":[{"id":"guide","state":"loaded",'
-    '"loaded_context_length":64000}]}'
-)
 
-
-def _health(replies: list[str]) -> LmStudioHealth:
+def _health(replies: list[str]) -> LlmHealth:
     runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
     flow = load_flow(config_path("flow.yaml"))
-    return LmStudioHealth(
-        FakeLlmBackend(_MODELS, replies),
+    catalog = FakeLlmCatalog(
+        ModelLoadState(found=True, loaded=True, context_tokens=64000)
+    )
+    return LlmHealth(
+        FakeLlmClient(replies),
+        catalog,
         runtime,
         flow,
         "guide",

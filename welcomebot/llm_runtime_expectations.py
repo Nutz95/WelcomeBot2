@@ -1,4 +1,4 @@
-"""Expected LM Studio load and request knobs."""
+"""Expected LLM load and request knobs."""
 
 from dataclasses import dataclass
 

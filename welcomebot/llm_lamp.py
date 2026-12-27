@@ -1,4 +1,4 @@
-"""Discrete lamp states for the LM Studio link."""
+"""Discrete lamp states for the LLM link."""
 
 from enum import Enum
 
