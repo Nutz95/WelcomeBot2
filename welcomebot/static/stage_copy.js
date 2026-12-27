@@ -31,7 +31,6 @@ export class StageCopy {
       this._hints.append(item);
     }
     document.body.dataset.phase = snapshot.phase;
-    document.body.dataset.guideZone = String(snapshot.guide_zone || 0);
     this._paintBadge(snapshot);
   }
 

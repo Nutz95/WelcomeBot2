@@ -10,9 +10,10 @@ import { WaitScreen } from "./wait_screen.js";
 export class SessionDirector {
   /**Wire the gauge board to /api/session.*/
 
-  constructor(board) {
+  constructor(board, silhouette) {
     const root = document.documentElement;
     this._board = board;
+    this._silhouette = silhouette;
     this._intervalMs = Number(root.dataset.sessionPollMs);
     this._stage = new StageCopy(
       document.getElementById("prompt-eyebrow"),
@@ -42,6 +43,11 @@ export class SessionDirector {
     });
     this._board.onZone(() => {
       this._pulse();
+    });
+    this._board.onAim((zone) => {
+      if (this._silhouette) {
+        this._silhouette.setAimZone(zone);
+      }
     });
     if (this._reset) {
       this._reset.addEventListener("click", () => {
@@ -104,6 +110,9 @@ export class SessionDirector {
     const reset = chips.find((chip) => chip.kind === "reset");
     this._resetZone = reset ? Number(reset.zone) : 0;
     this._stage.render(snapshot);
+    if (this._silhouette) {
+      this._silhouette.setGuideZone(snapshot.guide_zone);
+    }
     this._history.render(snapshot.history);
     this._lamp.render(snapshot.lamp, snapshot.lamp_detail);
     const cover = snapshot.phase === "thinking" || snapshot.phase === "preparing";

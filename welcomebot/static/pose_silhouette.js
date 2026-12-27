@@ -1,6 +1,7 @@
 /**Filled person driven by the COCO pose, instead of the camera picture.*/
 
-const REST_INK = "#1a1a1a";
+const REST_INK = "#f4f7f5";
+const OUTLINE = "#04110d";
 const HEAD = 0;
 const SHOULDER_L = 5;
 const SHOULDER_R = 6;
@@ -24,6 +25,9 @@ export class PoseSilhouette {
     this._lastFrameId = -1;
     this._width = 0;
     this._height = 0;
+    this._points = null;
+    this._guideZone = 0;
+    this._aimZone = 0;
   }
 
   /**Size the canvas and paint a standing figure until a pose arrives.*/
@@ -34,9 +38,38 @@ export class PoseSilhouette {
     this._resize();
     window.addEventListener("resize", () => {
       this._resize();
-      this._paint(this._restPoints(), this._ink());
+      this.refresh();
     });
-    this._paint(this._restPoints(), this._ink());
+    this.refresh();
+  }
+
+  /**Repaint the last figure with the guide or aim color.*/
+  refresh() {
+    if (!this._ctx) {
+      return;
+    }
+    this._resize();
+    this._paint(this._points || this._restPoints(), this._ink());
+  }
+
+  /**Lock the silhouette to the chosen guide color.*/
+  setGuideZone(zone) {
+    const next = Number(zone) || 0;
+    if (next === this._guideZone) {
+      return;
+    }
+    this._guideZone = next;
+    this.refresh();
+  }
+
+  /**Tint the silhouette while the arm aims at a zone.*/
+  setAimZone(zone) {
+    const next = Number(zone) || 0;
+    if (next === this._aimZone) {
+      return;
+    }
+    this._aimZone = next;
+    this.refresh();
   }
 
   /**Redraw from one pose payload. Missing joints are skipped.*/
@@ -51,21 +84,22 @@ export class PoseSilhouette {
     this._lastFrameId = payload.frame_id || 0;
     this._resize();
     if (!landmarks.length) {
-      this._paint(this._restPoints(), this._ink());
+      this._points = null;
+      this.refresh();
       return;
     }
     const srcW = payload.frame_width || 320;
     const srcH = payload.frame_height || 224;
-    const mapped = landmarks.map((point) => (
+    this._points = landmarks.map((point) => (
       point.x < 0 || point.y < 0
         ? null
         : { x: (point.x / srcW) * this._width, y: (point.y / srcH) * this._height }
     ));
-    this._paint(mapped, this._ink());
+    this.refresh();
   }
 
   _ink() {
-    const zone = Number(document.body.dataset.guideZone || "0");
+    const zone = this._guideZone > 0 ? this._guideZone : this._aimZone;
     if (zone <= 0) {
       return REST_INK;
     }
@@ -77,11 +111,19 @@ export class PoseSilhouette {
     const box = this._canvas.parentElement.getBoundingClientRect();
     const width = Math.max(1, Math.round(box.width));
     const height = Math.max(1, Math.round(box.height));
-    if (width !== this._width || height !== this._height) {
-      this._canvas.width = width;
-      this._canvas.height = height;
-      this._width = width;
-      this._height = height;
+    if (width === this._width && height === this._height) {
+      return;
+    }
+    const prevW = this._width;
+    const prevH = this._height;
+    this._canvas.width = width;
+    this._canvas.height = height;
+    this._width = width;
+    this._height = height;
+    if (this._points && prevW > 0 && prevH > 0) {
+      this._points = this._points.map((point) => (
+        point ? { x: (point.x / prevW) * width, y: (point.y / prevH) * height } : null
+      ));
     }
   }
 
@@ -111,25 +153,31 @@ export class PoseSilhouette {
   _paint(points, color) {
     const ctx = this._ctx;
     ctx.clearRect(0, 0, this._width, this._height);
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+    this._figure(points, OUTLINE, 5);
+    this._figure(points, color, 0);
+  }
+
+  _figure(points, color, extra) {
+    const ctx = this._ctx;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     const span = _distance(points[SHOULDER_L], points[SHOULDER_R]) || this._width * 0.32;
     const body = Math.max(10, span * 0.42);
-    this._limb(points[HIP_L], points[KNEE_L], body * 0.62);
-    this._limb(points[KNEE_L], points[ANKLE_L], body * 0.5);
-    this._limb(points[HIP_R], points[KNEE_R], body * 0.62);
-    this._limb(points[KNEE_R], points[ANKLE_R], body * 0.5);
-    this._limb(_mid(points[SHOULDER_L], points[SHOULDER_R]), _mid(points[HIP_L], points[HIP_R]), body);
-    this._limb(points[SHOULDER_L], points[ELBOW_L], body * 0.48);
-    this._limb(points[ELBOW_L], points[WRIST_L], body * 0.4);
-    this._limb(points[SHOULDER_R], points[ELBOW_R], body * 0.48);
-    this._limb(points[ELBOW_R], points[WRIST_R], body * 0.4);
+    this._limb(points[HIP_L], points[KNEE_L], body * 0.62 + extra);
+    this._limb(points[KNEE_L], points[ANKLE_L], body * 0.5 + extra);
+    this._limb(points[HIP_R], points[KNEE_R], body * 0.62 + extra);
+    this._limb(points[KNEE_R], points[ANKLE_R], body * 0.5 + extra);
+    this._limb(_mid(points[SHOULDER_L], points[SHOULDER_R]), _mid(points[HIP_L], points[HIP_R]), body + extra);
+    this._limb(points[SHOULDER_L], points[ELBOW_L], body * 0.48 + extra);
+    this._limb(points[ELBOW_L], points[WRIST_L], body * 0.4 + extra);
+    this._limb(points[SHOULDER_R], points[ELBOW_R], body * 0.48 + extra);
+    this._limb(points[ELBOW_R], points[WRIST_R], body * 0.4 + extra);
     const head = points[HEAD];
     if (head) {
       ctx.beginPath();
-      ctx.arc(head.x, head.y, Math.max(12, span * 0.42), 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, Math.max(12, span * 0.42) + extra * 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }

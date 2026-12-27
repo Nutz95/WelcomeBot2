@@ -15,7 +15,7 @@ const board = new ChoiceBoard();
 const overlay = new LandmarkOverlay({ drawZoom });
 const silhouette = new PoseSilhouette();
 const poll = new GesturePoll(pollMs);
-const session = new SessionDirector(board);
+const session = new SessionDirector(board, previewMode === "silhouette" ? silhouette : null);
 const preview = document.getElementById("cam-preview");
 
 board.start();

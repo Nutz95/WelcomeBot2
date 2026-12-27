@@ -23,6 +23,8 @@ export class ChoiceBoard {
     this._inputEnabled = true;
     this._onLocked = null;
     this._onZone = null;
+    this._onAim = null;
+    this._aimZone = -1;
     this._track = document.getElementById("choice-track");
     this._slices = document.getElementById("gauge-slices");
     this._needle = document.getElementById("gauge-needle");
@@ -60,6 +62,9 @@ export class ChoiceBoard {
       }
       if (finish) {
         observer.observe(finish);
+      }
+      if (this._slot) {
+        observer.observe(this._slot);
       }
     }
     this._tickHandle = window.requestAnimationFrame((now) => this._tick(now));
@@ -102,6 +107,11 @@ export class ChoiceBoard {
     this._onZone = handler;
   }
 
+  /**Fire when the aimed zone changes, including a return to rest.*/
+  onAim(handler) {
+    this._onAim = handler;
+  }
+
   /**Apply one shared pose poll payload.*/
   onPose(payload) {
     if (payload.unchanged) {
@@ -112,10 +122,12 @@ export class ChoiceBoard {
 
   _tick(now) {
     if (this._count < 2) {
+      this._noteAim(0);
       this._tickHandle = window.requestAnimationFrame((next) => this._tick(next));
       return;
     }
     const zone = this._inputEnabled ? this._liveZone() : 0;
+    this._noteAim(zone);
     if (zone > 0 && this._onZone) {
       this._onZone(zone);
     }
@@ -146,6 +158,16 @@ export class ChoiceBoard {
       }
     }
     this._tickHandle = window.requestAnimationFrame((next) => this._tick(next));
+  }
+
+  _noteAim(zone) {
+    if (zone === this._aimZone) {
+      return;
+    }
+    this._aimZone = zone;
+    if (this._onAim) {
+      this._onAim(zone);
+    }
   }
 
   _liveZone() {
@@ -313,9 +335,8 @@ export class ChoiceBoard {
     const chipBox = anchor.getBoundingClientRect();
     const chipY = chipBox.top + chipBox.height / 2;
     let top = chipY - slot.top - localY * scale;
-    const bar = document.getElementById("session-timeout")?.getBoundingClientRect();
-    const limit = bar && bar.height > 0 ? bar.top - slot.top - height - 8 : slot.height - height;
-    top = Math.max(-slot.top, Math.min(top, limit));
+    const maxTop = Math.max(0, slot.height - height);
+    top = Math.max(0, Math.min(top, maxTop));
     this._svg.style.bottom = "auto";
     this._svg.style.right = "0";
     this._svg.style.width = `${frame.width * scale}px`;
