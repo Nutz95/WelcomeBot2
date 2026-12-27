@@ -9,6 +9,8 @@ guides_offered: 3
 max_label_chars: 80
 session_idle_sec: 45
 finish_read_sec: 8
+# Minimum time the thinking screen stays up, even if the model answers sooner.
+thinking_min_sec: 5
 session_poll_ms: 500
 
 reset_choice_id: restart
@@ -19,8 +21,8 @@ retry_choice_label: Réessaie
 guide_eyebrow: Forum des métiers
 guide_title: Choisis ton guide
 guide_hints:
-  - Lève le bras, comme pour high-five un guide
-  - Garde-le jusqu'à ce que le cercle soit plein
+  - Lève le bras pour choisir un guide
+  - Garde-le jusqu'à ce que la ligne atteigne le camembert
 ask_eyebrow: Ton guide te demande
 ask_hints:
   - Vise une réponse avec le bras
@@ -52,6 +54,17 @@ thinking_hints:
   - Une potion mijote. Surtout ne pas remuer maintenant.
   - Le train est parti. Le guide court encore sur le quai.
   - Le guide cherche la voie neuf et trois quarts.
+  - Merci Mario, mais notre princesse est dans l'autre château.
+  - Ecoutez je suis assez pressé, on ne pourrait pas passer le passage avec les énigmes?
+  - Le cristal vert tourne au-dessus du guide. Il réfléchit.
+  - Le guide range la maison du quartier. Il revient tout de suite.
+  - Je ne casse rien, je restaure l'original.
+  - Revelio! Revelio! Revelio! Revelio!
+  - Ca pourrait être dangereux si je ne fais pas attention.
+  - Winter is coming!
+  - Hé la féé! vas voir chez Zeldat si j'y suis!
+  - Moi aussi j'étais un aventurier autrefois... et puis j'ai pris une flèche dans le genou!
+  - Il est vraiment désert ce niveau! C'est vrai on se croirait dans le cerveau d'un elfe!
 setup_title: On prépare le salon
 setup_hint: Le guide lit tous les stands et invente sa stratégie. Une seule fois.
 setup_error_title: La stratégie n'est pas prête

@@ -1,0 +1,32 @@
+# Visitor-facing language guard. The dialogue model must avoid these forms.
+# Add a line whenever a live session shows a bad word, an anglicism, or an invented verb.
+
+avoid:
+  - banned: chiant
+    prefer: pénible
+  - banned: truc
+    prefer: un mot précis, comme objet, activité, idée ou outil
+  - banned: machin
+    prefer: un mot précis
+  - banned: bidule
+    prefer: un mot précis
+  - banned: worlds
+    prefer: mondes
+  - banned: world
+    prefer: monde
+  - banned: skins
+    prefer: apparences
+  - banned: skin
+    prefer: apparence
+  - banned: games
+    prefer: jeux
+  - banned: game
+    prefer: jeu
+  - banned: level
+    prefer: niveau
+  - banned: map
+    prefer: carte
+  - banned: team
+    prefer: équipe
+  - banned: dégomber
+    prefer: résoudre

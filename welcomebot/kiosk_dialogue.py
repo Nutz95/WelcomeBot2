@@ -4,6 +4,7 @@ import asyncio
 import time
 
 from welcomebot.flow_settings import FlowSettings
+from welcomebot.language_guard import LanguageGuard
 from welcomebot.kiosk_event import kiosk_event
 from welcomebot.llm_completer import LlmCompleter
 from welcomebot.llm_health_snapshot import LlmHealthSnapshot
@@ -13,6 +14,7 @@ from welcomebot.llm_response_error import LlmResponseError
 from welcomebot.llm_timeout import LlmTimeout
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.prompt_book import PromptBook
+from welcomebot.parsed_step import ParsedStep
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.step_json_parser import parse_step
 from welcomebot.step_parse_error import StepParseError
@@ -36,6 +38,7 @@ class KioskDialogue:
         stands_by_index: dict[int, StandRecord],
         client: LlmCompleter,
         health: LlmHealthSource,
+        language: LanguageGuard,
     ) -> None:
         self._session = session
         self._flow = flow
@@ -46,9 +49,11 @@ class KioskDialogue:
         self._stands_by_index = dict(stands_by_index)
         self._client = client
         self._health = health
+        self._language = language
         self._lock = asyncio.Lock()
         self._task: asyncio.Task[None] | None = None
         self._system = ""
+        self._think_started = 0.0
 
     def set_briefing(self, briefing: str) -> None:
         """Install the stand analysis by rendering the system prompt once."""
@@ -58,6 +63,7 @@ class KioskDialogue:
                 "stands": self._stands_text,
                 "response_schema": self._schema_text,
                 "stand_briefing": briefing,
+                "language_guard": self._language.prompt_text(),
                 "max_choices": str(self._flow.choice_slots - 1),
                 "max_label_chars": str(self._flow.max_label_chars),
             },
@@ -92,6 +98,7 @@ class KioskDialogue:
             outcome = self._session.choose(zone, now)
             if outcome.run_model:
                 self._session.begin_wait()
+                self._think_started = now
                 generation = self._session.generation()
                 turn = self._session.turn_view()
                 self._task = asyncio.create_task(self._complete(generation, turn))
@@ -103,37 +110,59 @@ class KioskDialogue:
             await self._task
 
     async def _complete(self, generation: int, turn: TurnView) -> None:
-        user = self._user_prompt(turn)
-        kiosk_event(f"llm: envoi\n{user}")
         try:
-            completion = await self._client.complete(
-                system=self._system,
-                user=user,
-                schema_text=self._schema_text,
-                schema_name=self._runtime.schema_name,
-                max_tokens=self._runtime.chat_max_tokens,
-                timeout_sec=self._runtime.request_timeout_sec,
-            )
-            kiosk_event(f"llm: reponse\n{completion.content}")
-            step = parse_step(
-                completion.content,
-                max_choices=self._flow.choice_slots - 1,
-                max_label_chars=self._flow.max_label_chars,
-            )
+            step = await self._read_step(turn)
         except (StepParseError, LlmTimeout, LlmResponseError, ValueError) as error:
             kiosk_event(f"llm: echec {type(error).__name__}")
             await self._fail(generation)
             return
+        await self._hold_thinking()
         async with self._lock:
             if generation != self._session.generation():
                 return
             self._session.apply_step(step, time.monotonic())
 
+    async def _read_step(self, turn: TurnView) -> ParsedStep:
+        step = await self._complete_once(self._user_prompt(turn))
+        hits = self._language.hits_in(step)
+        if not hits:
+            return step
+        kiosk_event(f"llm: mots interdits {', '.join(hits)}")
+        retry = self._prompts.render("language_retry.md", {"hits": ", ".join(hits)})
+        step = await self._complete_once(retry)
+        hits = self._language.hits_in(step)
+        if hits:
+            raise StepParseError("language guard still failing")
+        return step
+
+    async def _complete_once(self, user: str) -> ParsedStep:
+        kiosk_event(f"llm: envoi\n{user}")
+        completion = await self._client.complete(
+            system=self._system,
+            user=user,
+            schema_text=self._schema_text,
+            schema_name=self._runtime.schema_name,
+            max_tokens=self._runtime.chat_max_tokens,
+            timeout_sec=self._runtime.request_timeout_sec,
+        )
+        kiosk_event(f"llm: reponse\n{completion.content}")
+        return parse_step(
+            completion.content,
+            max_choices=self._flow.choice_slots - 1,
+            max_label_chars=self._flow.max_label_chars,
+        )
+
     async def _fail(self, generation: int) -> None:
+        await self._hold_thinking()
         async with self._lock:
             if generation != self._session.generation():
                 return
             self._session.apply_error(time.monotonic())
+
+    async def _hold_thinking(self) -> None:
+        remain = self._flow.thinking_min_sec - (time.monotonic() - self._think_started)
+        if remain > 0:
+            await asyncio.sleep(remain)
 
     def _compose(self, now: float) -> SessionSnapshot:
         state = self._session.view_state(now)

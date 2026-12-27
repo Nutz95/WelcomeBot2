@@ -10,6 +10,8 @@ from welcomebot.flow_loader import load_flow
 from welcomebot.guide_draw import GuideDraw
 from welcomebot.kiosk_dialogue import KioskDialogue
 from welcomebot.kiosk_resources import KioskResources
+from welcomebot.language_guard import LanguageGuard
+from welcomebot.language_loader import load_language_rules
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.llm_settings import LlmSettings
 from welcomebot.lmstudio_client import LmStudioClient
@@ -71,6 +73,7 @@ def open_kiosk() -> KioskResources:
         stands_by_index=stands_by_index(stands),
         client=client,
         health=health,
+        language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
     )
     profiler = StandProfiler(client, runtime, prompts, profile_schema, stands_text)
     return KioskResources(

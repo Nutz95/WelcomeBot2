@@ -4,6 +4,7 @@ import asyncio
 import json
 import random
 import time
+from dataclasses import replace
 
 from tests.fakes.fake_llm_client import FakeLlmClient
 from tests.fakes.fake_llm_health import FakeLlmHealth
@@ -12,6 +13,8 @@ from welcomebot.flow_loader import load_flow
 from welcomebot.flow_settings import FlowSettings
 from welcomebot.guide_draw import GuideDraw
 from welcomebot.kiosk_dialogue import KioskDialogue
+from welcomebot.language_guard import LanguageGuard
+from welcomebot.language_loader import load_language_rules
 from welcomebot.llm_health_snapshot import LlmHealthSnapshot
 from welcomebot.llm_lamp import LlmLamp
 from welcomebot.llm_runtime_loader import load_llm_runtime
@@ -28,6 +31,14 @@ def test_choice_runs_the_model_and_publishes_the_question() -> None:
 
 def test_finish_publishes_advice_and_map_pins() -> None:
     asyncio.run(_finish_with_pins())
+
+
+def test_thinking_stays_up_for_the_minimum_read_time() -> None:
+    asyncio.run(_hold_thinking_for_minimum())
+
+
+def test_banned_word_is_rewritten_before_the_question_is_shown() -> None:
+    asyncio.run(_rewrite_banned_word())
 
 
 async def _ask_one_question() -> None:
@@ -67,8 +78,56 @@ async def _finish_with_pins() -> None:
     assert shown["choices"][-1]["zone"] == flow.choice_slots
 
 
-def _dialogue(replies: list[str]) -> tuple[KioskDialogue, FlowSettings, FakeLlmClient]:
-    flow = load_flow(config_path("flow.yaml"))
+async def _rewrite_banned_word() -> None:
+    dirty = (
+        '{"kind":"ask","prompt":"Tu explores des worlds ?","choices":['
+        '{"id":"feu","label":"Le feu"},'
+        '{"id":"code","label":"Le code"},'
+        '{"id":"route","label":"La route"}'
+        '],"stand_indexes":[]}'
+    )
+    clean = (
+        '{"kind":"ask","prompt":"Tu explores des mondes ?","choices":['
+        '{"id":"feu","label":"Le feu"},'
+        '{"id":"code","label":"Le code"},'
+        '{"id":"route","label":"La route"}'
+        '],"stand_indexes":[]}'
+    )
+    dialogue, _flow, client = _dialogue([dirty, clean])
+    await dialogue.choose_json(1)
+    await dialogue.wait_for_model()
+    shown = json.loads(await dialogue.snapshot_json())
+    assert shown["phase"] == "ask"
+    assert shown["title"] == "Tu explores des mondes ?"
+    assert len(client.calls) == 2
+    assert "worlds" in client.calls[1]
+
+
+async def _hold_thinking_for_minimum() -> None:
+    dialogue, _flow, _client = _dialogue(
+        [
+            '{"kind":"ask","prompt":"Tu aimes quoi ?","choices":['
+            '{"id":"feu","label":"Le feu"},'
+            '{"id":"code","label":"Le code"},'
+            '{"id":"route","label":"La route"}'
+            '],"stand_indexes":[]}'
+        ],
+        thinking_min_sec=0.25,
+    )
+    started = time.monotonic()
+    waiting = json.loads(await dialogue.choose_json(1))
+    assert waiting["phase"] == "thinking"
+    await dialogue.wait_for_model()
+    assert time.monotonic() - started >= 0.25
+    shown = json.loads(await dialogue.snapshot_json())
+    assert shown["phase"] == "ask"
+
+
+def _dialogue(
+    replies: list[str],
+    thinking_min_sec: float = 0,
+) -> tuple[KioskDialogue, FlowSettings, FakeLlmClient]:
+    flow = replace(load_flow(config_path("flow.yaml")), thinking_min_sec=thinking_min_sec)
     runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
     stands = load_stands(config_path("stands.yaml"))
     personas = [
@@ -93,6 +152,7 @@ def _dialogue(replies: list[str]) -> tuple[KioskDialogue, FlowSettings, FakeLlmC
         stands_by_index=stands_by_index(stands),
         client=client,
         health=FakeLlmHealth(_healthy()),
+        language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
     )
     return dialogue, flow, client
 
