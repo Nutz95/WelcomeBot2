@@ -17,6 +17,11 @@ export class FinishPanel {
     this._pinsKey = "";
     this._adviceKey = "";
     this._shown = false;
+    this._lastPins = [];
+    if (this._map && window.ResizeObserver) {
+      this._resize = new ResizeObserver(() => this._redraw());
+      this._resize.observe(this._map);
+    }
   }
 
   /**Show advice and named pins on finish; hide everything otherwise.*/
@@ -31,7 +36,16 @@ export class FinishPanel {
     }
     this._paintAdvice(snapshot.advice);
     this._mapLabel.textContent = snapshot.finish_map_label;
+    this._lastPins = snapshot.stand_pins;
     this._renderStands(snapshot.stand_pins);
+  }
+
+  _redraw() {
+    if (!this._shown) {
+      return;
+    }
+    this._pinsKey = "";
+    this._renderStands(this._lastPins);
   }
 
   _paintAdvice(advice) {
@@ -43,23 +57,37 @@ export class FinishPanel {
   }
 
   _renderStands(pins) {
-    const key = pins.map((pin) => `${pin.index}:${pin.title}:${pin.x}:${pin.y}`).join("|");
+    const view = this._viewSize();
+    const key = `${view.width.toFixed(1)}:${pins.map((pin) => `${pin.index}:${pin.title}:${pin.x}:${pin.y}`).join("|")}`;
     if (key === this._pinsKey) {
       return;
     }
     this._pinsKey = key;
-    this._map.innerHTML = _mapSvg(pins);
+    this._map.innerHTML = _mapSvg(pins, view);
+  }
+
+  _viewSize() {
+    const box = this._map.getBoundingClientRect();
+    if (box.width < 8 || box.height < 8) {
+      return { width: MAP_WIDTH, height: MAP_HEIGHT };
+    }
+    return {
+      width: Math.max(MAP_WIDTH, MAP_HEIGHT * (box.width / box.height)),
+      height: MAP_HEIGHT,
+    };
   }
 }
 
-function _mapSvg(pins) {
-  const marks = pins.map((pin, order) => _pinSvg(pin, order)).join("");
+function _mapSvg(pins, view) {
+  const marks = pins.map((pin, order) => _pinSvg(pin, order, view)).join("");
+  const midX = view.width / 2;
+  const midY = view.height / 2;
   return [
-    `<svg viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" role="img" aria-label="Plan du salon">`,
-    `<rect x="1" y="1" width="${MAP_WIDTH - 2}" height="${MAP_HEIGHT - 2}" rx="3" class="floorplan-hall" />`,
-    `<line x1="8" y1="36" x2="92" y2="36" class="floorplan-aisle" />`,
-    `<line x1="50" y1="6" x2="50" y2="66" class="floorplan-aisle" />`,
-    `<rect x="42" y="66" width="16" height="5" class="floorplan-entry" />`,
+    `<svg viewBox="0 0 ${view.width.toFixed(1)} ${view.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan du salon">`,
+    `<rect x="1" y="1" width="${(view.width - 2).toFixed(1)}" height="${view.height - 2}" rx="3" class="floorplan-hall" />`,
+    `<line x1="8" y1="${midY.toFixed(1)}" x2="${(view.width - 8).toFixed(1)}" y2="${midY.toFixed(1)}" class="floorplan-aisle" />`,
+    `<line x1="${midX.toFixed(1)}" y1="6" x2="${midX.toFixed(1)}" y2="${(view.height - 6).toFixed(1)}" class="floorplan-aisle" />`,
+    `<rect x="${(midX - 8).toFixed(1)}" y="${view.height - 6}" width="16" height="5" class="floorplan-entry" />`,
     marks,
     "</svg>",
   ].join("");
@@ -70,11 +98,11 @@ function _zoneColor(order) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function _pinSvg(pin, order) {
-  const cx = pin.x * MAP_WIDTH;
-  const cy = pin.y * MAP_HEIGHT;
+function _pinSvg(pin, order, view) {
+  const cx = pin.x * view.width;
+  const cy = pin.y * view.height;
   const color = _zoneColor(order);
-  const onLeft = cx > 58;
+  const onLeft = cx > view.width * 0.58;
   const tx = onLeft ? cx - 5.4 : cx + 5.4;
   const anchor = onLeft ? "end" : "start";
   return [

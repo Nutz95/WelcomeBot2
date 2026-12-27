@@ -1,0 +1,111 @@
+.finish-panel {
+  border: 1px solid rgba(232, 245, 107, 0.4);
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+  background: rgba(6, 22, 17, 0.72);
+}
+
+.finish-panel[hidden] {
+  display: none;
+}
+
+body[data-phase="finish"] .shell,
+body[data-phase="finish"] .stage {
+  height: 100vh;
+  max-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body[data-phase="finish"] .stage {
+  padding-top: 0.7rem;
+  gap: 0.45rem;
+}
+
+body[data-phase="finish"] .prompt h1 {
+  font-size: clamp(1.15rem, 2.1vw, 1.55rem);
+}
+
+body[data-phase="finish"] .play-points {
+  margin-top: 0.15rem;
+}
+
+body[data-phase="finish"] .finish-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.finish-panel__advice {
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: clamp(0.95rem, 1.45vw, 1.15rem);
+  line-height: 1.28;
+}
+
+.finish-panel__map-label {
+  margin: 0.45rem 0 0.25rem;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.finish-panel__map {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.finish-panel__map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.floorplan-hall {
+  fill: rgba(255, 255, 255, 0.05);
+  stroke: rgba(244, 247, 245, 0.35);
+}
+
+.floorplan-aisle {
+  stroke: rgba(244, 247, 245, 0.25);
+  stroke-width: 0.7;
+  stroke-dasharray: 3 2;
+}
+
+.floorplan-entry {
+  fill: #5ee0c0;
+}
+
+.floorplan-pin-name {
+  fill: #f4f7f5;
+  font-size: 3.5px;
+  font-weight: 650;
+}
+
+body[data-phase="finish"] .choice-track {
+  flex: 0 0 auto;
+  min-height: 0;
+  margin-top: 0.35rem;
+}
+
+body[data-phase="finish"] .choice-chip {
+  position: static;
+  width: min(36rem, 100%);
+}
+
+body[data-phase="finish"] .choice-chip--zone-4 {
+  background: #8c2f39;
+  border-color: #ffb3ab;
+  color: #fff;
+  opacity: 0.55;
+}
+
+body[data-phase="finish"][data-reset-ready="true"] .choice-chip--zone-4 {
+  background: #e5484d;
+  opacity: 1;
+  animation: lamp-pulse 1.2s ease-in-out infinite;
+}

@@ -1,7 +1,7 @@
 /**Thin countdown bar for the reading time and the auto-restart.*/
 
 export class TimeoutMeter {
-  /**Bind the meter placed under the camera previews.*/
+  /**Bind the meter placed under the skeleton preview.*/
 
   constructor() {
     this._root = document.getElementById("session-timeout");

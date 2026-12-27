@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/attract.css">
   <link rel="stylesheet" href="/static/choice_board.css">
   <link rel="stylesheet" href="/static/session_chrome.css">
+  <link rel="stylesheet" href="/static/finish_panel.css">
   <link rel="stylesheet" href="/static/avatar_motion.css">
 </head>
 <body class="ui-{{ ui_profile }}">
@@ -67,14 +68,6 @@
     </main>
 
     <aside class="vision-dock" aria-label="Vision caméra">
-      <figure class="preview">
-        <img id="cam-preview" alt="Aperçu caméra">
-        <canvas id="landmark-overlay" class="landmark-overlay" aria-hidden="true"></canvas>
-        <canvas id="pose-silhouette" class="pose-silhouette" aria-hidden="true"></canvas>
-      </figure>
-      <figure class="hand-zoom" aria-label="Haut du corps" data-kiosk-hide>
-        <canvas id="hand-zoom-canvas"></canvas>
-      </figure>
       <div id="gauge-slot" class="gauge-slot">
         <svg id="arm-gauge" viewBox="0 0 200 360" role="img" aria-label="Cadran des réponses">
           <g id="gauge-slices"></g>
@@ -83,6 +76,14 @@
           <text id="zone-value" class="gauge-zone-value" x="186" y="187">—</text>
         </svg>
       </div>
+      <figure class="hand-zoom" aria-label="Haut du corps" data-kiosk-hide>
+        <canvas id="hand-zoom-canvas"></canvas>
+      </figure>
+      <figure class="preview">
+        <img id="cam-preview" alt="Aperçu caméra">
+        <canvas id="landmark-overlay" class="landmark-overlay" aria-hidden="true"></canvas>
+        <canvas id="pose-silhouette" class="pose-silhouette" aria-hidden="true"></canvas>
+      </figure>
       <div id="session-timeout" class="session-timeout" hidden>
         <span id="session-timeout-label" class="session-timeout__label"></span>
         <div class="session-timeout__track" aria-hidden="true">

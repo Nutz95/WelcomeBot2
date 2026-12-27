@@ -21,16 +21,28 @@ export class WaitScreen {
       this._titleText = title;
       this._title.textContent = title;
     }
-    if (hint !== this._hintText) {
+    const hintChanged = hint !== this._hintText;
+    if (hintChanged) {
       this._hintText = hint;
       this._hint.textContent = hint;
     }
     this._paintFace(avatar || "", motion || "");
-    if (visible === this._shown) {
-      return;
+    const play = Boolean(avatar);
+    this._hint.classList.toggle("wait-screen__hint--play", play);
+    const becomingVisible = visible && !this._shown;
+    if (visible !== this._shown) {
+      this._shown = visible;
+      this._root.hidden = !visible;
     }
-    this._shown = visible;
-    this._root.hidden = !visible;
+    if (visible && play && (hintChanged || becomingVisible)) {
+      this._replayHint();
+    }
+  }
+
+  _replayHint() {
+    this._hint.classList.remove("wait-screen__hint--pop");
+    void this._hint.offsetWidth;
+    this._hint.classList.add("wait-screen__hint--pop");
   }
 
   _paintFace(avatar, motion) {
