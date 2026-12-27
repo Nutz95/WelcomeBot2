@@ -17,6 +17,7 @@ def test_shipped_flow_reserves_the_last_slot() -> None:
     assert flow.reset_choice_label == "On recommence"
     assert "pédales" in flow.error_title
     assert len(flow.thinking_hints) >= 10
+    assert flow.thinking_min_sec == 5
     override = os.environ.get("WELCOMEBOT_IDLE_TIMEOUT_SEC", "").strip()
     expected = float(override) if override else 45.0
     assert flow.session_idle_sec == expected

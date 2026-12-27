@@ -28,6 +28,7 @@ def load_flow(path: Path) -> FlowSettings:
         max_label_chars=yaml_int(item, "max_label_chars"),
         session_idle_sec=_idle_seconds(item),
         finish_read_sec=_finish_read_seconds(item),
+        thinking_min_sec=_thinking_min_seconds(item),
         session_poll_ms=yaml_int(item, "session_poll_ms"),
         preview_mode=_preview_mode(item),
         reset_choice_id=yaml_str(item, "reset_choice_id"),
@@ -78,6 +79,13 @@ def _finish_read_seconds(item: YamlMap) -> float:
     seconds = yaml_float(item, "finish_read_sec")
     if seconds < 5 or seconds > 10:
         raise ValueError("finish_read_sec must stay between 5 and 10")
+    return seconds
+
+
+def _thinking_min_seconds(item: YamlMap) -> float:
+    seconds = yaml_float(item, "thinking_min_sec")
+    if seconds < 0 or seconds > 30:
+        raise ValueError("thinking_min_sec must stay between 0 and 30")
     return seconds
 
 

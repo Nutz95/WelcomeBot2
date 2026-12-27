@@ -12,6 +12,7 @@ class FlowSettings:
     max_label_chars: int
     session_idle_sec: float
     finish_read_sec: float
+    thinking_min_sec: float
     session_poll_ms: int
     preview_mode: str
     reset_choice_id: str
