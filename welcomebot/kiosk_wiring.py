@@ -1,9 +1,7 @@
-"""Composition root for the kiosk dialogue and LM Studio client."""
+"""Composition root for the kiosk dialogue and the selected LLM backend."""
 
 import random
 import time
-
-import httpx
 
 from welcomebot.dialogue_session import DialogueSession
 from welcomebot.flow_loader import load_flow
@@ -14,8 +12,7 @@ from welcomebot.language_guard import LanguageGuard
 from welcomebot.language_loader import load_language_rules
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.llm_settings import LlmSettings
-from welcomebot.lmstudio_client import LmStudioClient
-from welcomebot.lmstudio_health import LmStudioHealth
+from welcomebot.llm_stack_factory import open_llm_stack
 from welcomebot.personas_loader import load_personas
 from welcomebot.prompt_book import PromptBook
 from welcomebot.repo_paths import config_path
@@ -26,7 +23,7 @@ from welcomebot.stands_loader import load_stands
 
 
 def open_kiosk() -> KioskResources:
-    """Wire files, the LM Studio client, and one visitor session."""
+    """Wire files, the selected LLM backend, and one visitor session."""
     flow = load_flow(config_path("flow.yaml"))
     runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
     llm = LlmSettings.from_env()
@@ -37,21 +34,10 @@ def open_kiosk() -> KioskResources:
     check_schema_contract(schema_text, max_choices=flow.choice_slots - 1)
     probe_schema = config_path("llm/probe_schema.json").read_text(encoding="utf-8")
     profile_schema = config_path("llm/profile_schema.json").read_text(encoding="utf-8")
-    client = LmStudioClient(
+    stack = open_llm_stack(
         llm,
         runtime,
-        httpx.AsyncClient(
-            timeout=httpx.Timeout(
-                runtime.request_timeout_sec,
-                connect=runtime.connect_timeout_sec,
-            )
-        ),
-    )
-    health = LmStudioHealth(
-        client,
-        runtime,
         flow,
-        llm.model,
         prompts.render("probe_system.md", {}),
         prompts.render("probe_user.md", {}),
         probe_schema,
@@ -71,15 +57,15 @@ def open_kiosk() -> KioskResources:
         schema_text=schema_text,
         stands_text=stands_text,
         stands_by_index=stands_by_index(stands),
-        client=client,
-        health=health,
+        client=stack.client,
+        health=stack.health,
         language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
     )
-    profiler = StandProfiler(client, runtime, prompts, profile_schema, stands_text)
+    profiler = StandProfiler(stack.client, runtime, prompts, profile_schema, stands_text)
     return KioskResources(
         dialogue=dialogue,
-        health=health,
-        client=client,
+        health=stack.health,
+        client=stack.client,
         profiler=profiler,
         flow=flow,
     )

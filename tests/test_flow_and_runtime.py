@@ -30,6 +30,12 @@ def test_shipped_runtime_disables_dialogue_reasoning_at_32k() -> None:
     assert runtime.profile_reasoning_effort != "none"
 
 
+def test_runtime_env_overrides_dialogue_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WELCOMEBOT_LLM_REASONING_EFFORT", "low")
+    runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
+    assert runtime.reasoning_effort == "low"
+
+
 def test_runtime_rejects_unknown_reasoning_effort(tmp_path: Path) -> None:
     path = tmp_path / "runtime.yaml"
     path.write_text(

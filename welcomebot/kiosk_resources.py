@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 from welcomebot.flow_settings import FlowSettings
 from welcomebot.kiosk_dialogue import KioskDialogue
-from welcomebot.lmstudio_client import LmStudioClient
-from welcomebot.lmstudio_health import LmStudioHealth
+from welcomebot.llm_health import LlmHealth
+from welcomebot.llm_session import LlmSession
 from welcomebot.stand_profiler import StandProfiler
 
 
@@ -14,7 +14,7 @@ class KioskResources:
     """Dialogue, health loop, and the HTTP client they share."""
 
     dialogue: KioskDialogue
-    health: LmStudioHealth
-    client: LmStudioClient
+    health: LlmHealth
+    client: LlmSession
     profiler: StandProfiler
     flow: FlowSettings

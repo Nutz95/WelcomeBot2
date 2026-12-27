@@ -28,6 +28,7 @@ Helpers partagés : `scripts/common/`.
 copy .env.example .env
 .\0_setup.ps1
 .\1_start_app.ps1
+# ou: .\1_start_app.ps1 -LlmProfile basalt
 .\run_tests.ps1
 ```
 

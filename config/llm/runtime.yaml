@@ -1,5 +1,7 @@
-# What the host expects from LM Studio. Nothing here is a secret.
+# What the host expects from the LLM server. Nothing here is a secret.
 # reasoning_effort: none disables thinking (fastest). Supported: none, minimal, low, medium, high, xhigh.
+# Overlay env files can override the two efforts with WELCOMEBOT_LLM_REASONING_EFFORT
+# and WELCOMEBOT_LLM_PROFILE_REASONING_EFFORT.
 # The dialogue stays snappy with none; the one-shot stand analysis may think harder.
 # context_tokens is the minimum loaded context accepted, and the size requested if we must load.
 # A larger loaded context (for example 64000) still passes.

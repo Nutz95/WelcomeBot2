@@ -68,7 +68,7 @@ thinking_hints:
 setup_title: On prépare le salon
 setup_hint: Le guide lit tous les stands et invente sa stratégie. Une seule fois.
 setup_error_title: La stratégie n'est pas prête
-setup_error_hint: Le salon ne peut pas démarrer. Vérifie LM Studio, puis relance l'application.
+setup_error_hint: Le salon ne peut pas démarrer. Vérifie Basalt ou LM Studio, puis relance l'application.
 finish_eyebrow: Une piste pour toi
 finish_title: Voici ce que je te conseille
 finish_reading_hint: Lis tranquille, le bouton rouge débarque après

@@ -225,3 +225,5 @@ __marimo__/
 # Layered env files (base .env already ignored above)
 .env.*
 !.env.example
+!.env.lmstudio.example
+!.env.basalt.example

@@ -3,13 +3,13 @@
 from welcomebot.kiosk_dialogue import KioskDialogue
 from welcomebot.kiosk_event import kiosk_event
 from welcomebot.llm_response_error import LlmResponseError
+from welcomebot.llm_session import LlmSession
 from welcomebot.llm_timeout import LlmTimeout
-from welcomebot.lmstudio_client import LmStudioClient
 from welcomebot.profile_error import ProfileError
 from welcomebot.stand_profiler import StandProfiler
 
 
-async def boot_kiosk(client: LmStudioClient, profiler: StandProfiler, dialogue: KioskDialogue) -> None:
+async def boot_kiosk(client: LlmSession, profiler: StandProfiler, dialogue: KioskDialogue) -> None:
     """Load the right model, then block the salon if the strategy cannot be built."""
     try:
         await client.ensure_loaded()

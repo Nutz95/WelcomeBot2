@@ -16,7 +16,8 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 |------|------|
 | `0_setup.ps1` | Venv **3.14** + deps |
 | `0_setup_rpi.ps1` | SSH key → Pi + install Mosquitto (`WELCOMEBOT_RPI_*`) |
-| `1_start_app.ps1` | Boot uvicorn `welcomebot.app_factory:app` |
+| `1_start_app.ps1` | Charge `.env` puis un overlay `.env.<profil>`, boot uvicorn |
+| `scripts/common/Select-LlmProfile.ps1` | Menu des overlays `.env.*` présents |
 | `1_terminal2Rpi.ps1` | SSH Pi / remote cmd / `-Upload` script |
 | `2_deploy_to_rpi.ps1` | Deploy + kill residual + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
 | `run_tests.ps1` | Gate tests |
@@ -39,7 +40,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `stands_loader` | YAML → stands |
 | `personas_loader` | YAML → personas |
 | `flow_loader` / `dialogue_session` / `kiosk_dialogue` | Parcours visiteur, reset, timeouts |
-| `lmstudio_client` / `lmstudio_health` | LM Studio, contexte, JSON structuré |
+| `openai_chat_client` / `lmstudio_client` / `basalt_client` / `llm_health` | Chat OpenAI partagé, charge LM Studio ou santé Basalt |
 | `language_guard` | Français réel, accords, mots interdits, une réécriture si besoin |
 | `stand_profiler` / `stand_profile_text` | Analyse des stands au démarrage (familles, traits, stratégie) |
 | `static/finish_panel.js` / `timeout_meter.js` | Conseil final, carte des stands, compteurs de redémarrage |

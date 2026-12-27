@@ -4,7 +4,7 @@ Committed context for agents and humans cloning this multi-root workspace (inclu
 
 ## Product intent
 
-Forum des métiers (collégiens) : bot d’accueil sur écran portrait qui oriente les visiteurs vers les stands adaptés, via conversation courte + vision MaixCam + LLM distant (LM Studio).
+Forum des métiers (collégiens) : bot d’accueil sur écran portrait qui oriente les visiteurs vers les stands adaptés, via conversation courte + vision MaixCam + LLM distant (LM Studio ou Basalt).
 
 ## Workspace roots
 
@@ -23,7 +23,7 @@ Workspace : `WelcomeBot.code-workspace`.
 [MaixCam1 USB NDIS] ---- USB ---- [Raspberry Pi + écran]
                                       | Wi-Fi (dev)
                                       v
-                              [PC / LLM LM Studio]
+                              [PC / LLM LM Studio ou Basalt]
 ```
 
 | Nœud | Rôle |

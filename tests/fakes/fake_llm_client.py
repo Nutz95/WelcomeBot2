@@ -42,3 +42,15 @@ class FakeLlmClient:
         _ = (system, schema_text, schema_name, reasoning_effort)
         finish = self._finishes.pop(0) if self._finishes else "stop"
         return LlmCompletion(content=self._replies.pop(0), finish_reason=finish)
+
+    def busy(self) -> bool:
+        """Never busy: tests drive complete() directly."""
+        return False
+
+    async def ensure_loaded(self) -> None:
+        """No remote load in unit tests."""
+        return
+
+    async def aclose(self) -> None:
+        """No HTTP client to close."""
+        return

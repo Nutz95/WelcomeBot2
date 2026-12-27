@@ -1,4 +1,4 @@
-"""Port for the latest LM Studio health snapshot."""
+"""Port for the latest LLM health snapshot."""
 
 from typing import Protocol
 
