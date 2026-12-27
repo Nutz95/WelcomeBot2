@@ -10,3 +10,5 @@ def test_load_demo_personas() -> None:
     assert personas[0].alias
     assert personas[0].avatar_asset
     assert personas[0].voice
+    aliases = {persona.alias for persona in personas}
+    assert "Cristal Sims" in aliases
