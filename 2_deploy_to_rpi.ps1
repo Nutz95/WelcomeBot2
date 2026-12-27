@@ -6,6 +6,7 @@
 .DESCRIPTION
   One-shot from the PC:
     .\2_deploy_to_rpi.ps1
+    .\2_deploy_to_rpi.ps1 -LlmProfile basalt
 
   Uploads welcomebot/ config/ requirements.txt (no __pycache__), installs venv deps,
   installs launchers under ~/.local/bin (always usable after a new terminal),
@@ -21,6 +22,7 @@
   (not :8000 — that port is local 1_start_app.ps1 only)
 #>
 param(
+    [string]$LlmProfile = "",
     [switch]$SkipRestart,
     [switch]$WhatIf
 )
@@ -31,6 +33,8 @@ $Lib = Join-Path $Root "scripts\common"
 $WebPort = 8080
 
 . (Join-Path $Lib "Import-DotEnv.ps1")
+. (Join-Path $Lib "Select-LlmProfile.ps1")
+. (Join-Path $Lib "Export-PiDotEnv.ps1")
 . (Join-Path $Lib "Write-Step.ps1")
 . (Join-Path $Lib "Resolve-RpiSsh.ps1")
 Import-DotEnv -Path (Join-Path $Root ".env") -Overwrite
@@ -52,6 +56,7 @@ Write-Step -Message "Deploy host app -> $($settings.Remote):$remoteDir"
 if ($WhatIf) {
     Write-Host "WHATIF: mkdir $remoteDir"
     Write-Host "WHATIF: tar upload welcomebot config requirements.txt (no __pycache__)"
+    Write-Host "WHATIF: merge .env overlay and rewrite loopback LLM URL for the Pi"
     Write-Host "WHATIF: remote venv + ~/.local/bin/welcomebot* + kill + uvicorn :$WebPort"
     exit 0
 }
@@ -69,9 +74,14 @@ foreach ($item in @("welcomebot", "config", "requirements.txt")) {
     }
 }
 
-Write-Step -Message "Upload tree (tar, exclude __pycache__)"
+Write-Step -Message "Upload tree (tar file + scp, UTF-8 safe)"
+# PowerShell pipes decode bytes as text and replace accents with '?'.
+$tarPath = Join-Path $env:TEMP "welcomebot-rpi-deploy.tar"
+if (Test-Path -LiteralPath $tarPath) {
+    Remove-Item -LiteralPath $tarPath -Force
+}
 $tarArgs = @(
-    "-cf", "-",
+    "-cf", $tarPath,
     "--exclude=__pycache__",
     "--exclude=*.pyc",
     "-C", $Root,
@@ -79,22 +89,34 @@ $tarArgs = @(
     "config",
     "requirements.txt"
 )
-& tar @tarArgs | & ssh @sshArgs $settings.Remote "cd '$remoteDir' && tar -xf -"
+& tar @tarArgs
 if ($LASTEXITCODE -ne 0) {
-    throw "tar|ssh upload failed with exit $LASTEXITCODE"
+    throw "tar create failed with exit $LASTEXITCODE"
 }
+& scp @scpBase $tarPath "$($settings.Remote):/tmp/welcomebot-rpi-deploy.tar"
+if ($LASTEXITCODE -ne 0) {
+    throw "scp tar failed with exit $LASTEXITCODE"
+}
+& ssh @sshArgs $settings.Remote "rm -rf '$remoteDir/welcomebot' '$remoteDir/config' && cd '$remoteDir' && tar -xf /tmp/welcomebot-rpi-deploy.tar && rm -f /tmp/welcomebot-rpi-deploy.tar"
+if ($LASTEXITCODE -ne 0) {
+    throw "remote tar extract failed with exit $LASTEXITCODE"
+}
+Remove-Item -LiteralPath $tarPath -Force -ErrorAction SilentlyContinue
 
 $envFile = Join-Path $Root ".env"
 if (Test-Path -LiteralPath $envFile) {
-    Write-Step -Message "Upload .env (LF endings)"
-    & scp @scpBase $envFile "$($settings.Remote):$remoteDir/.env"
+    $mergedEnv = Join-Path $env:TEMP "welcomebot-rpi.env"
+    $profile = Export-PiDotEnv -Root $Root -Destination $mergedEnv -LlmProfile $LlmProfile -PiHost $settings.Host
+    if ($profile -ne "") {
+        Write-Step -Message "Upload .env with LLM profile $profile"
+    }
+    else {
+        Write-Step -Message "Upload .env (LF endings)"
+    }
+    & scp @scpBase $mergedEnv "$($settings.Remote):$remoteDir/.env"
+    Remove-Item -LiteralPath $mergedEnv -Force -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0) {
         throw "scp .env failed with exit $LASTEXITCODE"
-    }
-    # On the Pi, MQTT must hit local Mosquitto (cam uses the Pi LAN/USB IP instead).
-    & ssh @sshArgs $settings.Remote "sed -i 's/\r$//' '$remoteDir/.env' && sed -i 's/^WELCOMEBOT_MQTT_HOST=.*/WELCOMEBOT_MQTT_HOST=127.0.0.1/' '$remoteDir/.env'"
-    if ($LASTEXITCODE -ne 0) {
-        throw "normalize .env for Pi failed with exit $LASTEXITCODE"
     }
 }
 

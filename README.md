@@ -10,7 +10,7 @@ Bot d’accueil pour un forum des métiers : écran hôte (FastAPI + HTMX) + vis
 | `0_setup_rpi.ps1` | SSH key sur le Pi (`WELCOMEBOT_RPI_*`) + Mosquitto |
 | `1_start_app.ps1` | Charge `.env`, utilise le venv, démarre l’app hôte |
 | `1_terminal2Rpi.ps1` | SSH interactif / commande / upload+exec script |
-| `2_deploy_to_rpi.ps1` | Deploy + kill residual + start on Pi **:8080** |
+| `2_deploy_to_rpi.ps1` | Deploy + overlay LLM + start on Pi **:8080** |
 | `run_tests.ps1` | Gate pytest + guardrails SOLID |
 | `Deploy-MaixCam.ps1` | Deploy cam SSH (zip) ; `-InstallApp` → launcher |
 | `Package-MaixCam.ps1` | Package app sans MaixVision (`maixtool release`) |
@@ -29,6 +29,7 @@ copy .env.example .env
 .\0_setup.ps1
 .\1_start_app.ps1
 # ou: .\1_start_app.ps1 -LlmProfile basalt
+# Pi: .\2_deploy_to_rpi.ps1 -LlmProfile basalt
 .\run_tests.ps1
 ```
 
