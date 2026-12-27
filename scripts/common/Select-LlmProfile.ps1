@@ -7,15 +7,15 @@ function Get-LlmOverlayFiles {
         [string]$Root
     )
     $found = New-Object System.Collections.Generic.List[string]
-    Get-ChildItem -LiteralPath $Root -Force -File -Filter ".env.*" | ForEach-Object {
-        $name = $_.Name
+    foreach ($item in @(Get-ChildItem -LiteralPath $Root -Force -File -Filter ".env.*")) {
+        $name = $item.Name
         if ($name -eq ".env.example" -or $name.EndsWith(".example")) {
             continue
         }
         if ($name -notmatch '^\.env\.([A-Za-z0-9_-]+)$') {
             continue
         }
-        $found.Add($Matches[1].ToLowerInvariant())
+        [void]$found.Add($Matches[1].ToLowerInvariant())
     }
     return @($found | Sort-Object)
 }

@@ -19,7 +19,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `1_start_app.ps1` | Charge `.env` puis un overlay `.env.<profil>`, boot uvicorn |
 | `scripts/common/Select-LlmProfile.ps1` | Menu des overlays `.env.*` présents |
 | `1_terminal2Rpi.ps1` | SSH Pi / remote cmd / `-Upload` script |
-| `2_deploy_to_rpi.ps1` | Deploy + kill residual + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
+| `2_deploy_to_rpi.ps1` | Deploy + fusion overlay LLM + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
 | `run_tests.ps1` | Gate tests |
 | `3_package_and_deploy_maixcam.ps1` | Package + install launcher app `/maixapp/apps/welcomebot` |
 | `Deploy-MaixCam.ps1` | Zip+scp `cam1_gesture/` (`-InstallApp` = launcher) |
