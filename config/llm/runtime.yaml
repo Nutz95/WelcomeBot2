@@ -11,7 +11,7 @@
 # probe_max_tokens: the tiny health JSON {"ok": true}.
 # profile_max_tokens: the stand strategy. Medium reasoning plus the JSON can be long.
 # profile_token_step / profile_token_cap: if the strategy is cut off (finish_reason length),
-# retry with this many extra tokens, up to the cap. Then the kiosk stops instead of a bad demo.
+# retry with this many extra tokens, up to the cap. Then setup stops instead of a bad demo.
 # Structured JSON adds a little overhead. The real consumer is reasoning, not the schema.
 
 context_tokens: 32000
@@ -20,9 +20,9 @@ profile_reasoning_effort: medium
 temperature: 0.4
 chat_max_tokens: 1200
 probe_max_tokens: 200
-profile_max_tokens: 4000
+profile_max_tokens: 8000
 profile_token_step: 2000
-profile_token_cap: 8000
+profile_token_cap: 12000
 schema_name: dialogue_step
 probe_schema_name: health_probe
 profile_schema_name: stand_profile
