@@ -51,6 +51,7 @@ class DialogueSession:
         self._finish_deadline = 0.0
         self._started = False
         self._wait_hint = ""
+        self._setup_hint = flow.setup_hint
         self._copy = _phase_copy(flow)
 
     def start(self, now: float) -> None:
@@ -60,28 +61,21 @@ class DialogueSession:
         self._started = True
         self._open_guides(now, "ouverture")
 
-    def begin_setup(self, now: float) -> None:
+    def begin_setup(self) -> None:
         """Hold the salon on the preparation screen until the strategy exists."""
-        self._started = True
-        self._phase = SessionPhase.preparing
-        self._choices = []
-        self._idle_deadline = 0.0
-        self._revision += 1
-        kiosk_event("phase: preparation des stands")
+        self._hold_setup(self._flow.setup_hint, "phase: preparation des stands")
 
     def open_for_visitors(self, now: float) -> None:
         """Leave preparation once the stand strategy is installed."""
         self._open_guides(now, "strategie prete")
 
-    def fail_setup(self, now: float) -> None:
-        """Stop the salon when the strategy cannot be generated."""
-        self._phase = SessionPhase.setup_error
-        self._choices = []
-        self._prompt = ""
-        self._advice = ""
-        self._idle_deadline = 0.0
-        self._revision += 1
-        kiosk_event("phase: strategie absente, questionnaire bloque")
+    def retry_setup(self) -> None:
+        """Stay on preparation and say that the LLM link will be tried again."""
+        self._hold_setup(self._flow.setup_retry_hint, "phase: nouvelle tentative serveur")
+
+    def fail_setup(self) -> None:
+        """Stay on preparation and stop when the stand strategy cannot be built."""
+        self._hold_setup(self._flow.setup_error_hint, "phase: strategie absente, questionnaire bloque")
 
     def note_activity(self, now: float) -> None:
         """Push the idle deadline while an arm sits in a valid zone."""
@@ -219,11 +213,7 @@ class DialogueSession:
         return TimeoutView(kind="", total_sec=0.0, remaining_sec=0.0)
 
     def _clock_paused(self) -> bool:
-        return self._phase in {
-            SessionPhase.thinking,
-            SessionPhase.preparing,
-            SessionPhase.setup_error,
-        }
+        return self._phase in {SessionPhase.thinking, SessionPhase.preparing}
 
     def _input_enabled(self, now: float) -> bool:
         if self._phase == SessionPhase.thinking:
@@ -231,7 +221,7 @@ class DialogueSession:
         return self._arm_ready(now)
 
     def _arm_ready(self, now: float) -> bool:
-        if self._phase in {SessionPhase.preparing, SessionPhase.setup_error}:
+        if self._phase == SessionPhase.preparing:
             return False
         if self._phase == SessionPhase.finish:
             return self._reset_ready(now)
@@ -244,6 +234,19 @@ class DialogueSession:
         self._history.append(DialogueTurn(prompt=self._prompt, choice_label=label))
         self._last_choice = label
         self._opening = False
+
+    def _hold_setup(self, hint: str, event: str) -> None:
+        if self._started and self._phase == SessionPhase.preparing and self._setup_hint == hint:
+            return
+        self._started = True
+        self._phase = SessionPhase.preparing
+        self._setup_hint = hint
+        self._choices = []
+        self._prompt = ""
+        self._advice = ""
+        self._idle_deadline = 0.0
+        self._revision += 1
+        kiosk_event(event)
 
     def _open_guides(self, now: float, reason: str) -> None:
         kiosk_event(f"phase: guide — {reason}")
@@ -277,6 +280,8 @@ class DialogueSession:
             if self._wait_hint == "":
                 return []
             return [self._wait_hint]
+        if self._phase == SessionPhase.preparing:
+            return [self._setup_hint]
         if self._phase == SessionPhase.finish:
             if self._reset_ready(now):
                 return [self._flow.finish_ready_hint]
@@ -289,12 +294,7 @@ def _phase_copy(flow: FlowSettings) -> dict[SessionPhase, PhaseCopy]:
         SessionPhase.preparing: PhaseCopy(
             eyebrow=flow.setup_title,
             title=flow.setup_title,
-            hints=[flow.setup_hint],
-        ),
-        SessionPhase.setup_error: PhaseCopy(
-            eyebrow=flow.setup_error_title,
-            title=flow.setup_error_title,
-            hints=[flow.setup_error_hint],
+            hints=[],
         ),
         SessionPhase.guide: PhaseCopy(
             eyebrow=flow.guide_eyebrow,

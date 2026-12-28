@@ -2,26 +2,18 @@
 
 import asyncio
 import json
-import random
 import time
 from dataclasses import replace
 
 from tests.fakes.fake_llm_client import FakeLlmClient
 from tests.fakes.fake_llm_health import FakeLlmHealth
-from welcomebot.dialogue_session import DialogueSession
+from tests.wire_test_dialogue import build_test_session, wire_test_dialogue
 from welcomebot.flow_loader import load_flow
 from welcomebot.flow_settings import FlowSettings
-from welcomebot.guide_draw import GuideDraw
 from welcomebot.kiosk_dialogue import KioskDialogue
-from welcomebot.language_guard import LanguageGuard
-from welcomebot.language_loader import load_language_rules
 from welcomebot.llm_health_snapshot import LlmHealthSnapshot
 from welcomebot.llm_lamp import LlmLamp
-from welcomebot.llm_runtime_loader import load_llm_runtime
-from welcomebot.persona_pair import PersonaPair
-from welcomebot.prompt_book import PromptBook
 from welcomebot.repo_paths import config_path
-from welcomebot.stand_catalog_text import stands_by_index, stands_for_prompt
 from welcomebot.stands_loader import load_stands
 
 
@@ -128,32 +120,15 @@ def _dialogue(
     thinking_min_sec: float = 0,
 ) -> tuple[KioskDialogue, FlowSettings, FakeLlmClient]:
     flow = replace(load_flow(config_path("flow.yaml")), thinking_min_sec=thinking_min_sec)
-    runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
     stands = load_stands(config_path("stands.yaml"))
-    personas = [
-        PersonaPair(id="a", alias="Guide A", avatar_label="A", avatar_asset="a.svg", voice="voix a"),
-        PersonaPair(id="b", alias="Guide B", avatar_label="B", avatar_asset="b.svg", voice="voix b"),
-        PersonaPair(id="c", alias="Guide C", avatar_label="C", avatar_asset="c.svg", voice="voix c"),
-    ]
-    session = DialogueSession(
+    session = build_test_session(
         flow,
-        GuideDraw(personas, random.Random(2)),
-        {stand.index for stand in stands},
+        rng_seed=2,
+        stand_indexes={stand.index for stand in stands},
     )
     session.start(time.monotonic())
     client = FakeLlmClient(replies)
-    dialogue = KioskDialogue(
-        session=session,
-        flow=flow,
-        runtime=runtime,
-        prompts=PromptBook(config_path("prompts")),
-        schema_text=config_path("llm/response_schema.json").read_text(encoding="utf-8"),
-        stands_text=stands_for_prompt(stands),
-        stands_by_index=stands_by_index(stands),
-        client=client,
-        health=FakeLlmHealth(_healthy()),
-        language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
-    )
+    dialogue = wire_test_dialogue(session, flow, client, FakeLlmHealth(_healthy()))
     return dialogue, flow, client
 
 

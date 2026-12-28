@@ -4,7 +4,6 @@ from welcomebot.kiosk_dialogue import KioskDialogue
 from welcomebot.kiosk_event import kiosk_event
 from welcomebot.llm_completer import LlmCompleter
 from welcomebot.llm_completion import LlmCompletion
-from welcomebot.llm_response_error import LlmResponseError
 from welcomebot.llm_timeout import LlmTimeout
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.profile_error import ProfileError
@@ -57,10 +56,7 @@ class StandProfiler:
             return _briefing_or_empty(await self._ask(tokens))
         except LlmTimeout:
             kiosk_event("strategie: reponse tardive")
-        try:
-            return _briefing_or_empty(await self._ask(tokens))
-        except LlmTimeout as error:
-            raise ProfileError("stand strategy timed out") from error
+        return _briefing_or_empty(await self._ask(tokens))
 
     async def _ask(self, tokens: int) -> LlmCompletion:
         try:
@@ -73,7 +69,7 @@ class StandProfiler:
                 reasoning_effort=self._runtime.profile_reasoning_effort,
                 timeout_sec=self._runtime.profile_request_timeout_sec,
             )
-        except (LlmResponseError, ValueError) as error:
+        except ValueError as error:
             raise ProfileError(type(error).__name__) from error
 
 

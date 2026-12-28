@@ -74,9 +74,13 @@ class KioskDialogue:
         """Open the guide screen after a successful stand strategy."""
         self._session.open_for_visitors(time.monotonic())
 
-    def block_for_setup(self) -> None:
-        """Stay on the error screen when the strategy is missing."""
-        self._session.fail_setup(time.monotonic())
+    def retry_setup(self) -> None:
+        """Keep the preparation screen up while the LLM is contacted again."""
+        self._session.retry_setup()
+
+    def fail_setup(self) -> None:
+        """Keep the preparation screen up when the stand strategy cannot be built."""
+        self._session.fail_setup()
 
     async def note_activity(self) -> None:
         """Reset the idle clock because an arm is in a valid zone."""

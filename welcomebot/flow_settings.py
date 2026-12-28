@@ -28,7 +28,8 @@ class FlowSettings:
     thinking_hints: list[str]
     setup_title: str
     setup_hint: str
-    setup_error_title: str
+    setup_retry_sec: float
+    setup_retry_hint: str
     setup_error_hint: str
     finish_eyebrow: str
     finish_title: str

@@ -27,8 +27,8 @@ def load_flow(path: Path) -> FlowSettings:
         guides_offered=guides,
         max_label_chars=yaml_int(item, "max_label_chars"),
         session_idle_sec=_idle_seconds(item),
-        finish_read_sec=_finish_read_seconds(item),
-        thinking_min_sec=_thinking_min_seconds(item),
+        finish_read_sec=_non_negative_seconds(item, "finish_read_sec"),
+        thinking_min_sec=_non_negative_seconds(item, "thinking_min_sec"),
         session_poll_ms=yaml_int(item, "session_poll_ms"),
         preview_mode=_preview_mode(item),
         reset_choice_id=yaml_str(item, "reset_choice_id"),
@@ -44,7 +44,8 @@ def load_flow(path: Path) -> FlowSettings:
         thinking_hints=_hints(item, "thinking_hints"),
         setup_title=yaml_str(item, "setup_title"),
         setup_hint=yaml_str(item, "setup_hint"),
-        setup_error_title=yaml_str(item, "setup_error_title"),
+        setup_retry_sec=_positive_seconds(item, "setup_retry_sec"),
+        setup_retry_hint=yaml_str(item, "setup_retry_hint"),
         setup_error_hint=yaml_str(item, "setup_error_hint"),
         finish_eyebrow=yaml_str(item, "finish_eyebrow"),
         finish_title=yaml_str(item, "finish_title"),
@@ -75,25 +76,28 @@ def _preview_mode(item: YamlMap) -> str:
     return mode
 
 
-def _finish_read_seconds(item: YamlMap) -> float:
-    seconds = yaml_float(item, "finish_read_sec")
-    if seconds < 5 or seconds > 10:
-        raise ValueError("finish_read_sec must stay between 5 and 10")
+def _non_negative_seconds(item: YamlMap, key: str) -> float:
+    return _require_non_negative(yaml_float(item, key), key)
+
+
+def _require_non_negative(seconds: float, key: str) -> float:
+    if seconds < 0:
+        raise ValueError(f"{key} must be zero or positive")
     return seconds
 
 
-def _thinking_min_seconds(item: YamlMap) -> float:
-    seconds = yaml_float(item, "thinking_min_sec")
-    if seconds < 0 or seconds > 30:
-        raise ValueError("thinking_min_sec must stay between 0 and 30")
+def _positive_seconds(item: YamlMap, key: str) -> float:
+    seconds = yaml_float(item, key)
+    if seconds <= 0:
+        raise ValueError(f"{key} must be positive")
     return seconds
 
 
 def _idle_seconds(item: YamlMap) -> float:
     override = os.environ.get("WELCOMEBOT_IDLE_TIMEOUT_SEC", "").strip()
     if override != "":
-        return float(override)
-    return yaml_float(item, "session_idle_sec")
+        return _require_non_negative(float(override), "session_idle_sec")
+    return _non_negative_seconds(item, "session_idle_sec")
 
 
 def _hints(item: YamlMap, key: str) -> list[str]:

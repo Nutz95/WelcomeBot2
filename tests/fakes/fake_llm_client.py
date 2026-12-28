@@ -12,10 +12,14 @@ class FakeLlmClient:
         replies: list[str],
         finishes: list[str] | None = None,
         faults: list[BaseException] | None = None,
+        *,
+        load_faults: int = 0,
     ) -> None:
         self._replies = list(replies)
         self._finishes = list(finishes or [])
         self._faults = list(faults or [])
+        self._load_faults = load_faults
+        self.load_calls = 0
         self.calls: list[str] = []
         self.max_tokens: list[int] = []
         self.timeouts: list[float] = []
@@ -48,8 +52,11 @@ class FakeLlmClient:
         return False
 
     async def ensure_loaded(self) -> None:
-        """No remote load in unit tests."""
-        return
+        """Raise while startup faults remain, then succeed."""
+        self.load_calls += 1
+        if self._load_faults > 0:
+            self._load_faults -= 1
+            raise LlmResponseError("llm server is down")
 
     async def aclose(self) -> None:
         """No HTTP client to close."""

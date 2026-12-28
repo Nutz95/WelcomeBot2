@@ -31,7 +31,9 @@ async def _lifespan(app: FastAPI):
     app.state.kiosk = kiosk.dialogue
     app.state.flow = kiosk.flow
     health_task = asyncio.create_task(kiosk.health.loop())
-    profile_task = asyncio.create_task(boot_kiosk(kiosk.client, kiosk.profiler, kiosk.dialogue))
+    profile_task = asyncio.create_task(
+        boot_kiosk(kiosk.client, kiosk.profiler, kiosk.dialogue, kiosk.flow.setup_retry_sec)
+    )
     try:
         bridge.start()
     except OSError as error:

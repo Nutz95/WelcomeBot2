@@ -1,30 +1,42 @@
 """Visitor steps, the reserved reset chip, reading time, and idle timeout."""
 
-import random
-
+from tests.wire_test_dialogue import build_test_session
 from welcomebot.choice_kind import ChoiceKind
 from welcomebot.dialogue_session import DialogueSession
 from welcomebot.flow_loader import load_flow
-from welcomebot.guide_draw import GuideDraw
 from welcomebot.parsed_choice import ParsedChoice
 from welcomebot.parsed_step import ParsedStep
-from welcomebot.persona_pair import PersonaPair
 from welcomebot.repo_paths import config_path
 from welcomebot.session_phase import SessionPhase
 from welcomebot.step_kind import StepKind
 
 
 def _session() -> DialogueSession:
-    flow = load_flow(config_path("flow.yaml"))
-    personas = [
-        PersonaPair(id="a", alias="Guide A", avatar_label="A", avatar_asset="a.svg", voice="voix a"),
-        PersonaPair(id="b", alias="Guide B", avatar_label="B", avatar_asset="b.svg", voice="voix b"),
-        PersonaPair(id="c", alias="Guide C", avatar_label="C", avatar_asset="c.svg", voice="voix c"),
-    ]
-    guides = GuideDraw(personas, random.Random(1))
-    session = DialogueSession(flow, guides, {0, 2})
+    session = build_test_session(load_flow(config_path("flow.yaml")), rng_seed=1, stand_indexes={0, 2})
     session.start(0.0)
     return session
+
+
+def test_setup_retry_keeps_the_preparation_screen() -> None:
+    session = _session()
+    session.begin_setup()
+    session.retry_setup()
+    state = session.view_state(1.0)
+    flow = load_flow(config_path("flow.yaml"))
+    assert state.phase == SessionPhase.preparing
+    assert state.hints == [flow.setup_retry_hint]
+    assert state.input_enabled is False
+
+
+def test_setup_failure_keeps_the_preparation_screen() -> None:
+    session = _session()
+    session.begin_setup()
+    session.fail_setup()
+    state = session.view_state(1.0)
+    flow = load_flow(config_path("flow.yaml"))
+    assert state.phase == SessionPhase.preparing
+    assert state.hints == [flow.setup_error_hint]
+    assert state.input_enabled is False
 
 
 def test_reset_chip_is_the_bottom_zone() -> None:

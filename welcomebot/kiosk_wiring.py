@@ -1,7 +1,6 @@
 """Composition root for the kiosk dialogue and the selected LLM backend."""
 
 import random
-import time
 
 from welcomebot.dialogue_session import DialogueSession
 from welcomebot.flow_loader import load_flow
@@ -48,7 +47,7 @@ def open_kiosk() -> KioskResources:
         GuideDraw(personas, random.Random()),
         {stand.index for stand in stands},
     )
-    session.begin_setup(time.monotonic())
+    session.begin_setup()
     dialogue = KioskDialogue(
         session=session,
         flow=flow,

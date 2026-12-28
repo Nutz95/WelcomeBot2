@@ -1,4 +1,4 @@
-# Visitor flow copy and timing. Edit this file; the host does not hardcode these strings.
+# Visitor flow copy and timing. Edit this file; the host reads these values as written.
 # WELCOMEBOT_IDLE_TIMEOUT_SEC in .env overrides session_idle_sec when it is set.
 
 # preview_mode: silhouette draws a person from the pose. camera shows the MJPEG and the wire skeleton.
@@ -8,7 +8,7 @@ choice_slots: 4
 guides_offered: 3
 max_label_chars: 80
 session_idle_sec: 45
-finish_read_sec: 8
+finish_read_sec: 15
 # Minimum time the thinking screen stays up, even if the model answers sooner.
 thinking_min_sec: 5
 session_poll_ms: 500
@@ -67,8 +67,9 @@ thinking_hints:
   - Il est vraiment désert ce niveau! C'est vrai on se croirait dans le cerveau d'un elfe!
 setup_title: On prépare le salon
 setup_hint: Le guide lit tous les stands et invente sa stratégie. Une seule fois.
-setup_error_title: La stratégie n'est pas prête
-setup_error_hint: Le salon ne peut pas démarrer. Vérifie Basalt ou LM Studio, puis relance l'application.
+setup_retry_sec: 5
+setup_retry_hint: Le serveur du guide n'est pas prêt. Nouvelle tentative dans quelques secondes.
+setup_error_hint: La stratégie n'est pas prête. Vérifie le serveur du guide, puis relance l'application.
 finish_eyebrow: Une piste pour toi
 finish_title: Voici ce que je te conseille
 finish_reading_hint: Lis tranquille, le bouton rouge débarque après
