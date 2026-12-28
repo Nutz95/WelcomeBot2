@@ -30,7 +30,7 @@ class AppSettings:
         cam_base = os.environ.get("WELCOMEBOT_CAM_BASE_URL", "http://192.168.4.3:8000")
         stream_path = os.environ.get("WELCOMEBOT_CAM_MJPEG_PATH", "/stream")
         orientation = os.environ.get("WELCOMEBOT_DISPLAY_ORIENTATION", "portrait")
-        hold_sec = float(os.environ.get("WELCOMEBOT_CHOICE_HOLD_SEC", "3"))
+        hold_sec = float(os.environ.get("WELCOMEBOT_CHOICE_HOLD_SEC", "5"))
         idle_sec = float(os.environ.get("WELCOMEBOT_CHOICE_IDLE_SEC", "5"))
         profile = os.environ.get("WELCOMEBOT_UI_PROFILE", "desktop").strip().lower()
         if profile not in {"desktop", "kiosk"}:

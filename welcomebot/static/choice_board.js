@@ -34,7 +34,7 @@ export class ChoiceBoard {
     this._slot = document.getElementById("gauge-slot");
     this._links = document.getElementById("choice-links");
     this._shell = document.querySelector(".shell");
-    const holdSec = Number(this._track?.dataset.holdSec || "3");
+    const holdSec = Number(this._track?.dataset.holdSec || "5");
     const idleSec = Number(this._track?.dataset.idleSec || "5");
     this._hold = new ChoiceHold({ holdMs: holdSec * 1000, idleMs: idleSec * 1000 });
     this._follower = new PoseAngleFollower({
