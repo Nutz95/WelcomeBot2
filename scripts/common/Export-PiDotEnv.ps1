@@ -10,11 +10,23 @@ function Get-LanIPv4ForHost {
     if (-not [System.Net.IPAddress]::TryParse($RemoteHost, [ref]$remote)) {
         return ""
     }
+    try {
+        $routed = @(Find-NetRoute -RemoteIPAddress $RemoteHost -ErrorAction Stop)
+        foreach ($item in $routed) {
+            if ($item.IPAddress -and $item.IPAddress -notlike "127.*") {
+                return $item.IPAddress
+            }
+        }
+    }
+    catch {
+        # Fall through to a same-subnet Preferred address when the route lookup fails.
+    }
     $remoteBytes = $remote.GetAddressBytes()
     $candidates = @(Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
         $_.IPAddress -notlike "127.*" -and
         $_.PrefixOrigin -ne "WellKnown" -and
-        $_.IPAddress -notlike "169.254.*"
+        $_.IPAddress -notlike "169.254.*" -and
+        $_.AddressState -eq "Preferred"
     })
     foreach ($item in $candidates) {
         $local = [System.Net.IPAddress]::Parse($item.IPAddress).GetAddressBytes()
@@ -53,7 +65,8 @@ function Export-PiDotEnv {
         [string]$Destination,
         [string]$LlmProfile = "",
         [Parameter(Mandatory = $true)]
-        [string]$PiHost
+        [string]$PiHost,
+        [string]$RemoteAppDir = ""
     )
     $base = Join-Path $Root ".env"
     if (-not (Test-Path -LiteralPath $base)) {
@@ -95,6 +108,16 @@ function Export-PiDotEnv {
         $map["WELCOMEBOT_LLM_BASE_URL"] = ConvertTo-PiLlmBaseUrl -BaseUrl $map["WELCOMEBOT_LLM_BASE_URL"] -PiHost $PiHost
     }
     [void]$map.Remove("WELCOMEBOT_LLM_PI_BASE_URL")
+    $caSource = ""
+    if ($map.Contains("WELCOMEBOT_LLM_CA_FILE") -and $map["WELCOMEBOT_LLM_CA_FILE"] -ne "") {
+        $caSource = $map["WELCOMEBOT_LLM_CA_FILE"]
+        if (-not (Test-Path -LiteralPath $caSource)) {
+            throw "WELCOMEBOT_LLM_CA_FILE is missing: $caSource"
+        }
+        if ($RemoteAppDir -ne "") {
+            $map["WELCOMEBOT_LLM_CA_FILE"] = ($RemoteAppDir.TrimEnd("/") + "/tls/basalt-ca.crt")
+        }
+    }
     $map["WELCOMEBOT_MQTT_HOST"] = "127.0.0.1"
     $map["WELCOMEBOT_UI_PROFILE"] = "kiosk"
     $out = New-Object System.Collections.Generic.List[string]
@@ -111,5 +134,8 @@ function Export-PiDotEnv {
     }
     $utf8 = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllLines($Destination, $out, $utf8)
-    return $profile
+    return [pscustomobject]@{
+        Profile  = $profile
+        CaSource = $caSource
+    }
 }

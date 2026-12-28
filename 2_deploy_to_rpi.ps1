@@ -17,6 +17,7 @@
     welcomebot-bg    kill residual + run background
     welcomebot-stop  kill residual only
     Desktop icon     WelcomeBot → same as welcomebot-bg
+    Desktop icon     WelcomeBot Stop → welcomebot-stop
 
   Open from this PC: http://<WELCOMEBOT_RPI_HOST>:8080
   (not :8000 — that port is local 1_start_app.ps1 only)
@@ -106,12 +107,22 @@ Remove-Item -LiteralPath $tarPath -Force -ErrorAction SilentlyContinue
 $envFile = Join-Path $Root ".env"
 if (Test-Path -LiteralPath $envFile) {
     $mergedEnv = Join-Path $env:TEMP "welcomebot-rpi.env"
-    $profile = Export-PiDotEnv -Root $Root -Destination $mergedEnv -LlmProfile $LlmProfile -PiHost $settings.Host
-    if ($profile -ne "") {
-        Write-Step -Message "Upload .env with LLM profile $profile"
+    $exported = Export-PiDotEnv -Root $Root -Destination $mergedEnv -LlmProfile $LlmProfile -PiHost $settings.Host -RemoteAppDir $remoteDir
+    if ($exported.Profile -ne "") {
+        Write-Step -Message "Upload .env with LLM profile $($exported.Profile)"
     }
     else {
         Write-Step -Message "Upload .env (LF endings)"
+    }
+    if ($exported.CaSource -ne "") {
+        & ssh @sshArgs $settings.Remote "mkdir -p '$remoteDir/tls'"
+        if ($LASTEXITCODE -ne 0) {
+            throw "remote tls dir failed with exit $LASTEXITCODE"
+        }
+        & scp @scpBase $exported.CaSource "$($settings.Remote):$remoteDir/tls/basalt-ca.crt"
+        if ($LASTEXITCODE -ne 0) {
+            throw "scp CA certificate failed with exit $LASTEXITCODE"
+        }
     }
     & scp @scpBase $mergedEnv "$($settings.Remote):$remoteDir/.env"
     Remove-Item -LiteralPath $mergedEnv -Force -ErrorAction SilentlyContinue
@@ -169,23 +180,39 @@ install_launcher() {
 STOP_BODY=$(cat << EOF
 #!/bin/bash
 set -euo pipefail
+WEB_PORT="\${WELCOMEBOT_WEB_PORT:-__WEB_PORT__}"
 pkill -f 'uvicorn welcomebot.app_factory:app' >/dev/null 2>&1 || true
+for browser in chromium chromium-browser; do
+  pkill -f "\${browser}.*127.0.0.1:\${WEB_PORT}" >/dev/null 2>&1 || true
+done
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+  if ! ss -ltn | grep -q ":\${WEB_PORT} "; then
+    break
+  fi
+  sleep 0.2
+done
 echo "welcomebot stopped"
 EOF
 )
 
-FG_BODY=$(cat << EOF
+ENV_BODY=$(cat << EOF
 #!/bin/bash
-set -euo pipefail
 APP_DIR="\${WELCOMEBOT_HOME:-__APP_DIR__}"
 WEB_PORT="\${WELCOMEBOT_WEB_PORT:-__WEB_PORT__}"
-pkill -f 'uvicorn welcomebot.app_factory:app' >/dev/null 2>&1 || true
+"\$HOME/.local/bin/welcomebot-stop" >/dev/null
 cd "\$APP_DIR" || exit 1
 if [ -f .env ]; then
   set -a
   . <(tr -d '\r' < .env)
   set +a
 fi
+EOF
+)
+
+FG_BODY=$(cat << EOF
+#!/bin/bash
+set -euo pipefail
+. "\$HOME/.local/bin/welcomebot-env"
 exec "\$APP_DIR/.venv/bin/python" -m uvicorn welcomebot.app_factory:app --host 0.0.0.0 --port "\$WEB_PORT" --no-access-log
 EOF
 )
@@ -193,17 +220,8 @@ EOF
 BG_BODY=$(cat << EOF
 #!/bin/bash
 set -euo pipefail
-APP_DIR="\${WELCOMEBOT_HOME:-__APP_DIR__}"
-WEB_PORT="\${WELCOMEBOT_WEB_PORT:-__WEB_PORT__}"
-mkdir -p "\$APP_DIR/logs"
-pkill -f 'uvicorn welcomebot.app_factory:app' >/dev/null 2>&1 || true
-sleep 0.3
-cd "\$APP_DIR" || exit 1
-if [ -f .env ]; then
-  set -a
-  . <(tr -d '\r' < .env)
-  set +a
-fi
+mkdir -p "\${WELCOMEBOT_HOME:-__APP_DIR__}/logs"
+. "\$HOME/.local/bin/welcomebot-env"
 setsid "\$APP_DIR/.venv/bin/python" -m uvicorn welcomebot.app_factory:app --host 0.0.0.0 --port "\$WEB_PORT" --no-access-log \
   >"\$APP_DIR/logs/web.log" 2>&1 </dev/null &
 echo "\$!"
@@ -213,47 +231,76 @@ EOF
 DESKTOP_BODY=$(cat << EOF
 #!/bin/bash
 set -euo pipefail
-APP_DIR="\${WELCOMEBOT_HOME:-__APP_DIR__}"
 WEB_PORT="\${WELCOMEBOT_WEB_PORT:-__WEB_PORT__}"
-"$BIN_DIR/welcomebot-bg" >/dev/null
+"\$HOME/.local/bin/welcomebot-bg" >/dev/null
 URL="http://127.0.0.1:\${WEB_PORT}"
 if command -v notify-send >/dev/null 2>&1; then
   notify-send "WelcomeBot" "Démarré — \${URL}" || true
 fi
 if command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "\${URL}" >/dev/null 2>&1 || true
+  xdg-open "\${URL}" >/dev/null 2>&1 &
 fi
 EOF
 )
 
-install_launcher welcomebot-stop "$STOP_BODY"
-install_launcher welcomebot "$FG_BODY"
-install_launcher welcomebot-bg "$BG_BODY"
-install_launcher welcomebot-desktop "$DESKTOP_BODY"
+STOP_DESKTOP_BODY=$(cat << EOF
+#!/bin/bash
+set -euo pipefail
+"\$HOME/.local/bin/welcomebot-stop"
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send "WelcomeBot" "Arrêté" || true
+fi
+EOF
+)
 
-DESKTOP_FILE="$HOME/.local/share/applications/welcomebot.desktop"
-cat > "$DESKTOP_FILE" << EOF
+write_desktop_entry() {
+  local file="$1"
+  local name="$2"
+  local comment="$3"
+  local exec_bin="$4"
+  local icon="$5"
+  cat > "$file" << EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=WelcomeBot
-Comment=Start WelcomeBot and open http://127.0.0.1:__WEB_PORT__
-Exec=$BIN_DIR/welcomebot-desktop
+Name=$name
+Comment=$comment
+Exec=$exec_bin
 Path=__APP_DIR__
-Icon=applications-internet
+Icon=$icon
 Terminal=false
 Categories=Utility;
 StartupNotify=true
 EOF
-chmod +x "$DESKTOP_FILE"
-if [ -d "$HOME/Desktop" ]; then
-  cp "$DESKTOP_FILE" "$HOME/Desktop/WelcomeBot.desktop"
-  chmod +x "$HOME/Desktop/WelcomeBot.desktop"
-  # Raspberry Pi OS: right-click → Allow Launching, or mark trusted:
-  if command -v gio >/dev/null 2>&1; then
-    gio set "$HOME/Desktop/WelcomeBot.desktop" metadata::trusted true 2>/dev/null || true
+  chmod +x "$file"
+}
+
+publish_desktop_entry() {
+  local src="$1"
+  local dest="$2"
+  if [ -d "$HOME/Desktop" ]; then
+    cp "$src" "$dest"
+    chmod +x "$dest"
+    # Raspberry Pi OS: right-click → Allow Launching, or mark trusted:
+    if command -v gio >/dev/null 2>&1; then
+      gio set "$dest" metadata::trusted true 2>/dev/null || true
+    fi
   fi
-fi
+}
+
+install_launcher welcomebot-stop "$STOP_BODY"
+install_launcher welcomebot-env "$ENV_BODY"
+install_launcher welcomebot "$FG_BODY"
+install_launcher welcomebot-bg "$BG_BODY"
+install_launcher welcomebot-desktop "$DESKTOP_BODY"
+install_launcher welcomebot-stop-desktop "$STOP_DESKTOP_BODY"
+
+DESKTOP_FILE="$HOME/.local/share/applications/welcomebot.desktop"
+STOP_DESKTOP_FILE="$HOME/.local/share/applications/welcomebot-stop.desktop"
+write_desktop_entry "$DESKTOP_FILE" "WelcomeBot" "Start WelcomeBot and open http://127.0.0.1:__WEB_PORT__" "$BIN_DIR/welcomebot-desktop" "applications-internet"
+write_desktop_entry "$STOP_DESKTOP_FILE" "WelcomeBot Stop" "Stop the WelcomeBot web app" "$BIN_DIR/welcomebot-stop-desktop" "process-stop"
+publish_desktop_entry "$DESKTOP_FILE" "$HOME/Desktop/WelcomeBot.desktop"
+publish_desktop_entry "$STOP_DESKTOP_FILE" "$HOME/Desktop/WelcomeBot-Stop.desktop"
 
 # GUI terminals are often non-login shells → need .bashrc, not only .profile.
 ensure_path_line() {
