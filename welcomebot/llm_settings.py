@@ -8,12 +8,13 @@ _BACKENDS = frozenset({"lmstudio", "basalt"})
 
 @dataclass(frozen=True)
 class LlmSettings:
-    """Backend, base URL, API key, and model id. The key stays out of logs and git."""
+    """Backend, base URL, API key, model id, and optional CA file. The key stays out of logs and git."""
 
     backend: str
     base_url: str
     api_key: str
     model: str
+    ca_file: str
 
     @staticmethod
     def from_env() -> "LlmSettings":
@@ -25,9 +26,11 @@ class LlmSettings:
         base_url = os.environ.get("WELCOMEBOT_LLM_BASE_URL", default_url)
         api_key = os.environ.get("WELCOMEBOT_LLM_API_KEY", "")
         model = os.environ.get("WELCOMEBOT_LLM_MODEL", "")
+        ca_file = os.environ.get("WELCOMEBOT_LLM_CA_FILE", "").strip()
         return LlmSettings(
             backend=backend,
             base_url=base_url.rstrip("/"),
             api_key=api_key,
             model=model.strip(),
+            ca_file=ca_file,
         )
