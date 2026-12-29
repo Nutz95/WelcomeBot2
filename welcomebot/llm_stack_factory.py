@@ -1,19 +1,21 @@
-"""Build the LM Studio or Basalt stack from settings."""
+"""Build the LM Studio, Basalt, or MaixCAM2 stack from settings."""
 
 from pathlib import Path
 import ssl
 
 import httpx
 
-from welcomebot.basalt_catalog import BasaltCatalog
-from welcomebot.basalt_client import BasaltClient
 from welcomebot.flow_settings import FlowSettings
+from welcomebot.health_catalog import HealthCatalog
 from welcomebot.llm_health import LlmHealth
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.llm_settings import LlmSettings
 from welcomebot.llm_stack import LlmStack
 from welcomebot.lmstudio_catalog import LmStudioCatalog
 from welcomebot.lmstudio_client import LmStudioClient
+from welcomebot.loaded_model_client import LoadedModelClient
+
+_HEALTH_BACKENDS = frozenset({"basalt", "maixcam2"})
 
 
 def open_llm_stack(
@@ -33,14 +35,14 @@ def open_llm_stack(
         ),
         verify=verify,
     )
-    if settings.backend == "basalt":
-        catalog = BasaltCatalog(settings, http)
-        client = BasaltClient(settings, runtime, http, catalog)
+    if settings.backend in _HEALTH_BACKENDS:
+        catalog = HealthCatalog(settings, http)
+        client = LoadedModelClient(settings, runtime, http, catalog)
     elif settings.backend == "lmstudio":
         client = LmStudioClient(settings, runtime, http)
         catalog = LmStudioCatalog(client)
     else:
-        raise ValueError("WELCOMEBOT_LLM_BACKEND must be lmstudio or basalt")
+        raise ValueError("WELCOMEBOT_LLM_BACKEND must be lmstudio, basalt, or maixcam2")
     health = LlmHealth(
         client,
         catalog,

@@ -14,6 +14,11 @@ def chat_completions_url(base_url: str) -> str:
     return base_url.rstrip("/") + "/chat/completions"
 
 
+def health_url(base_url: str) -> str:
+    """Health endpoint that reports loaded weights and context."""
+    return llm_root_url(base_url) + "/health"
+
+
 def native_models_url(base_url: str) -> str:
     """Native model list, including loaded context length."""
     return llm_root_url(base_url) + "/api/v0/models"

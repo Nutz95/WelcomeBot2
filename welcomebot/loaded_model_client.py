@@ -1,34 +1,34 @@
-"""Basalt session: shared chat, wait until serve has loaded the pack."""
+"""Wait until a remote OpenAI-compatible server has loaded the configured model."""
 
 import asyncio
 import time
 
 import httpx
 
-from welcomebot.basalt_catalog import BasaltCatalog
 from welcomebot.kiosk_event import kiosk_event
+from welcomebot.llm_catalog import LlmCatalog
 from welcomebot.llm_response_error import LlmResponseError
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.llm_settings import LlmSettings
 from welcomebot.openai_chat_client import OpenAiChatClient
 
 
-class BasaltClient(OpenAiChatClient):
-    """The pack is loaded by basalt serve, not by this process."""
+class LoadedModelClient(OpenAiChatClient):
+    """The pack is loaded by Basalt or the camera process, not by this host."""
 
     def __init__(
         self,
         settings: LlmSettings,
         runtime: LlmRuntimeExpectations,
         http: httpx.AsyncClient,
-        catalog: BasaltCatalog,
+        catalog: LlmCatalog,
     ) -> None:
         super().__init__(settings, runtime, http)
         self._catalog = catalog
         self._aligned = False
 
     async def ensure_loaded(self) -> None:
-        """Wait until Basalt reports the configured alias loaded. Once per process."""
+        """Wait until /health reports the configured alias loaded. Once per process."""
         if self._aligned:
             return
         deadline = time.monotonic() + self._runtime.request_timeout_sec
@@ -41,5 +41,5 @@ class BasaltClient(OpenAiChatClient):
                 self._aligned = True
                 return
             if time.monotonic() >= deadline:
-                raise LlmResponseError("basalt model is not loaded")
+                raise LlmResponseError(self._settings.backend + " model is not loaded")
             await asyncio.sleep(1)

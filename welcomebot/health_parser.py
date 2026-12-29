@@ -1,18 +1,18 @@
-"""Read Basalt /health into the shared model-load state."""
+"""Read a /health payload into the shared model-load state."""
 
 import json
 
 from welcomebot.model_load_state import ModelLoadState
 
 
-def parse_basalt_health(payload: str, model_id: str) -> ModelLoadState:
-    """Map Basalt health JSON onto found, loaded, and context size."""
+def parse_health(payload: str, model_id: str) -> ModelLoadState:
+    """Map health JSON onto found, loaded, and context size."""
     try:
         loaded = json.loads(payload)
     except json.JSONDecodeError as error:
-        raise ValueError("basalt health is not JSON") from error
+        raise ValueError("health is not JSON") from error
     if not isinstance(loaded, dict):
-        raise ValueError("basalt health is not a mapping")
+        raise ValueError("health is not a mapping")
     reported = loaded.get("model")
     model_name = reported if isinstance(reported, str) else ""
     found = model_name == model_id
