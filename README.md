@@ -8,6 +8,7 @@ Bot d’accueil pour un forum des métiers : écran hôte (FastAPI + HTMX) + vis
 |--------|------|
 | `0_setup.ps1` | Crée `.venv` et installe `requirements.txt` |
 | `0_setup_rpi.ps1` | SSH key sur le Pi (`WELCOMEBOT_RPI_*`) + Mosquitto |
+| `0_setup_maixcam2.ps1` | SSH key sur la MaixCAM 2 (`WELCOMEBOT_MAIXCAM2_*`) |
 | `1_start_app.ps1` | Charge `.env`, utilise le venv, démarre l’app hôte |
 | `1_terminal2Rpi.ps1` | SSH interactif / commande / upload+exec script |
 | `2_deploy_to_rpi.ps1` | Deploy + overlay LLM + start on Pi **:8080** |
@@ -15,7 +16,7 @@ Bot d’accueil pour un forum des métiers : écran hôte (FastAPI + HTMX) + vis
 | `Deploy-MaixCam.ps1` | Deploy cam SSH (zip) ; `-InstallApp` → launcher |
 | `Package-MaixCam.ps1` | Package app sans MaixVision (`maixtool release`) |
 
-Helpers partagés : `scripts/common/`.
+Helpers partagés : `scripts/common/`. Rebuild LLM MaixCAM2 : `tools/maixcam2_pulsar2/`.
 
 ## Python
 
@@ -29,6 +30,7 @@ copy .env.example .env
 .\0_setup.ps1
 .\1_start_app.ps1
 # ou: .\1_start_app.ps1 -LlmProfile basalt
+# ou: .\1_start_app.ps1 -LlmProfile maixcam2
 # Pi: .\2_deploy_to_rpi.ps1 -LlmProfile basalt
 .\run_tests.ps1
 ```
@@ -44,6 +46,7 @@ Sur un **Raspberry Pi 3B**, préfère **Chromium** en kiosk plutôt que Firefox 
 | `welcomebot/` | App PC (IHM, session, filtre, LLM) |
 | `maixcam/cam1_gesture/` | App MaixCam1 (`main.py` MaixVision) |
 | `maixcam/cam2_depth/` | Réservé MaixCam2 profondeur |
+| `maixcam/cam2_llm/` | Serveur HTTP OpenAI du LLM Qwen 4k |
 | `config/` | Stands démo + personas (avatar+alias) |
 | `tests/` | Unitaires + qualité |
 

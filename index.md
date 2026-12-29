@@ -16,6 +16,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 |------|------|
 | `0_setup.ps1` | Venv **3.14** + deps |
 | `0_setup_rpi.ps1` | SSH key → Pi + install Mosquitto (`WELCOMEBOT_RPI_*`) |
+| `0_setup_maixcam2.ps1` | SSH key → MaixCAM 2 (`WELCOMEBOT_MAIXCAM2_*`, refuse cam1) |
 | `1_start_app.ps1` | Charge `.env` puis un overlay `.env.<profil>`, boot uvicorn |
 | `scripts/common/Select-LlmProfile.ps1` | Menu des overlays `.env.*` présents |
 | `1_terminal2Rpi.ps1` | SSH Pi / remote cmd / `-Upload` script |
@@ -26,7 +27,10 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `Package-MaixCam.ps1` | `maixtool release` / zip sans MaixVision |
 | `scripts/common/Import-DotEnv.ps1` | Charge `.env` (process env gagne) |
 | `scripts/common/Resolve-WelcomeBotVenv.ps1` | Chemin python venv |
+| `scripts/common/Resolve-MaixCam2Ssh.ps1` | Hôtes SSH MaixCAM 2 (Wi-Fi / USB), refuse cam1 |
 | `scripts/common/Write-Step.ps1` | Logs d’étape |
+| `tools/maixcam2_pulsar2/` | Rebuild Docker Pulsar2 Qwen 1.5B/0.5B 4k + mesure KV |
+| `tools/simulate_student_journey.py` | Parcours visiteur simulé jusqu’au finish |
 
 ## Hôte `welcomebot/`
 
@@ -40,7 +44,8 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `stands_loader` | YAML → stands |
 | `personas_loader` | YAML → personas |
 | `flow_loader` / `dialogue_session` / `kiosk_dialogue` | Parcours visiteur, reset, timeouts |
-| `openai_chat_client` / `lmstudio_client` / `basalt_client` / `llm_health` | Chat OpenAI partagé, charge LM Studio ou santé Basalt |
+| `openai_chat_client` / `lmstudio_client` / `loaded_model_client` / `health_catalog` / `health_parser` / `llm_health` | Chat OpenAI partagé, charge LM Studio, santé Basalt ou caméra |
+| `prompt_profile` / `briefing_clip` / `llm_runtime_env` / `reasoning_effort` | Overlay compact caméra, clip briefing, budgets runtime, efforts |
 | `language_guard` | Français réel, accords, mots interdits, une réécriture si besoin |
 | `stand_profiler` / `stand_profile_text` | Analyse des stands au démarrage (familles, traits, stratégie) |
 | `static/finish_panel.js` / `timeout_meter.js` | Conseil final, carte des stands, compteurs de redémarrage |
@@ -54,6 +59,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 |------|------|
 | `cam1_gesture/main.py` | Entrypoint MaixVision — MJPEG + digit MQTT + 21 landmarks |
 | `cam2_depth/` | Réservé MaixCam2 profondeur / YOLO |
+| `cam2_llm/` | Serveur HTTP OpenAI du pack Qwen 4k |
 | `README.md` | Layout + packaging MaixVision |
 
 ## Config
@@ -66,6 +72,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `config/language.yaml` | Mots à éviter et formes françaises à préférer |
 | `config/llm/` | Schéma JSON et paramètres attendus du modèle |
 | `config/prompts/` | Prompts éditables |
+| `config/prompts_maixcam2/` | Prompts compacts pour le prefill 768 de la caméra |
 
 ## Tests
 

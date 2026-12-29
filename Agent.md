@@ -47,12 +47,14 @@ MaixCam2 (YOLO depth) reste une option ultérieure ; v1 gestures+stream = Cam1.
 |--------|------|
 | `0_setup.ps1` | Venv Python hôte + deps |
 | `0_setup_rpi.ps1` | SSH key → Pi (`WELCOMEBOT_RPI_*`) + install Mosquitto |
+| `0_setup_maixcam2.ps1` | SSH key → MaixCAM 2 (`WELCOMEBOT_MAIXCAM2_*`) |
 | `1_start_app.ps1` | Uvicorn local |
 | `1_terminal2Rpi.ps1` | Shell SSH Pi (+ upload/exec) |
 | `2_deploy_to_rpi.ps1` | Deploy + kill + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
 | `run_tests.ps1` | Gate tests |
 | `Deploy-MaixCam.ps1` | Zip+scp cam ; `-InstallApp` installe dans le launcher |
 | `Package-MaixCam.ps1` | Package Maix (`maixtool release`) sans IDE |
+| `tools/maixcam2_pulsar2/` | Docker Pulsar2 : compile Qwen 1.5B/0.5B AX630C 4k |
 
 Aucune credential en dur : tout via `.env` / env process.
 

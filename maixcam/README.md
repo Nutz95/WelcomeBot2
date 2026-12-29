@@ -6,8 +6,21 @@ Un sous-dossier = une app MaixVision (entrypoint `main.py`).
 |---------|--------|------|
 | `cam1_gesture/` | MaixCam1 | Gestes 1–4 → MQTT + MJPEG |
 | `cam2_depth/` | MaixCam2 | Réservé (profondeur / YOLO) — pas encore d’entrypoint |
+| `cam2_llm/` | MaixCam2 | Serveur HTTP OpenAI du LLM Qwen 4k |
 
 Runtime device : **Python 3.13** (MaixPy). Hôte PC / Pi : **3.14**.
+
+## SSH MaixCAM 2
+
+Clés distinctes de la MaixCAM 1. Renseigner `WELCOMEBOT_MAIXCAM2_WIFI_HOST` dans `.env`, puis :
+
+```powershell
+.\0_setup_maixcam2.ps1
+```
+
+Le script refuse un hôte `WELCOMEBOT_CAM_*` et vérifie `device_id` MaixCAM 2.
+
+Rebuild contexte LLM : [`tools/maixcam2_pulsar2/README.md`](../tools/maixcam2_pulsar2/README.md).
 
 ## Package MaixVision (recommandé)
 
