@@ -1,0 +1,23 @@
+{
+  "work_dir": ".cache/maixcam2_pulsar2",
+  "pulsar2_version": "8.0",
+  "pulsar2_image_tag": "8.0",
+  "pulsar2_archive": "8.0/ax_pulsar2_8.0.tar.gz",
+  "pulsar2_hf_repo": "AXERA-TECH/Pulsar2",
+  "hf_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_dir_name": "Qwen2.5-0.5B-Instruct",
+  "chip_label": "AX630C",
+  "chip_flag": "AX620E",
+  "hidden_state_type": "bf16",
+  "weight_type": "s8",
+  "prefill_len": 1024,
+  "prefill_step_size": 256,
+  "decode_step_size": -1,
+  "max_contexts": [4096],
+  "parallel": 8,
+  "check_level": 0,
+  "tokenizer_type": "qwen2.5",
+  "tokens_embed_num": 151936,
+  "tokens_embed_size": 896,
+  "model_num": 24
+}

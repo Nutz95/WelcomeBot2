@@ -227,3 +227,7 @@ __marimo__/
 !.env.example
 !.env.lmstudio.example
 !.env.basalt.example
+!.env.maixcam2.example
+
+# Pulsar2 / Hugging Face rebuild cache
+.cache/
