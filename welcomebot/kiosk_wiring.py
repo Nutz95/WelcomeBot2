@@ -9,12 +9,14 @@ from welcomebot.kiosk_dialogue import KioskDialogue
 from welcomebot.kiosk_resources import KioskResources
 from welcomebot.language_guard import LanguageGuard
 from welcomebot.language_loader import load_language_rules
+from welcomebot.llm_runtime_env import apply_runtime_env
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.llm_settings import LlmSettings
 from welcomebot.llm_stack_factory import open_llm_stack
 from welcomebot.personas_loader import load_personas
 from welcomebot.prompt_book import PromptBook
-from welcomebot.repo_paths import config_path
+from welcomebot.prompt_profile import load_prompt_profile
+from welcomebot.repo_paths import config_path, prompts_dir
 from welcomebot.stand_catalog_text import stands_by_index, stands_for_prompt
 from welcomebot.step_json_parser import check_schema_contract
 from welcomebot.stand_profiler import StandProfiler
@@ -24,11 +26,11 @@ from welcomebot.stands_loader import load_stands
 def open_kiosk() -> KioskResources:
     """Wire files, the selected LLM backend, and one visitor session."""
     flow = load_flow(config_path("flow.yaml"))
-    runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
+    runtime = apply_runtime_env(load_llm_runtime(config_path("llm/runtime.yaml")))
     llm = LlmSettings.from_env()
     stands = load_stands(config_path("stands.yaml"))
     personas = load_personas(config_path("personas.yaml"))
-    prompts = PromptBook(config_path("prompts"))
+    prompts = PromptBook(prompts_dir())
     schema_text = config_path("llm/response_schema.json").read_text(encoding="utf-8")
     check_schema_contract(schema_text, max_choices=flow.choice_slots - 1)
     probe_schema = config_path("llm/probe_schema.json").read_text(encoding="utf-8")
@@ -41,7 +43,8 @@ def open_kiosk() -> KioskResources:
         prompts.render("probe_user.md", {}),
         probe_schema,
     )
-    stands_text = stands_for_prompt(stands)
+    profile = load_prompt_profile()
+    stands_text = stands_for_prompt(stands, profile.compact_stands)
     session = DialogueSession(
         flow,
         GuideDraw(personas, random.Random()),
@@ -59,6 +62,7 @@ def open_kiosk() -> KioskResources:
         client=stack.client,
         health=stack.health,
         language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
+        profile=profile,
     )
     profiler = StandProfiler(stack.client, runtime, prompts, profile_schema, stands_text)
     return KioskResources(

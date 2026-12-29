@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from welcomebot.flow_loader import load_flow
+from welcomebot.llm_runtime_env import apply_runtime_env
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.repo_paths import config_path
 
@@ -47,7 +48,7 @@ def test_shipped_runtime_disables_dialogue_reasoning_at_32k() -> None:
 
 def test_runtime_env_overrides_dialogue_effort(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WELCOMEBOT_LLM_REASONING_EFFORT", "low")
-    runtime = load_llm_runtime(config_path("llm/runtime.yaml"))
+    runtime = apply_runtime_env(load_llm_runtime(config_path("llm/runtime.yaml")))
     assert runtime.reasoning_effort == "low"
 
 

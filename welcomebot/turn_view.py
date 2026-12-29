@@ -12,3 +12,4 @@ class TurnView:
     history_block: str
     last_choice: str
     opening: bool
+    answered: int

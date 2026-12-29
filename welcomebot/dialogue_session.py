@@ -168,6 +168,7 @@ class DialogueSession:
             history_block=history_block(self._history, self._flow.prompt_history_empty),
             last_choice=self._last_choice,
             opening=self._opening,
+            answered=len(self._history),
         )
 
     def view_state(self, now: float) -> SessionViewState:

@@ -1,5 +1,6 @@
 """Resolve repo-rooted config paths from the package location."""
 
+import os
 from pathlib import Path
 
 
@@ -11,3 +12,14 @@ def repo_root() -> Path:
 def config_path(name: str) -> Path:
     """Return an absolute path under the repo config/ directory."""
     return repo_root() / "config" / name
+
+
+def prompts_dir() -> Path:
+    """Prompt folder. WELCOMEBOT_PROMPTS_DIR can point at a compact camera set."""
+    raw = os.environ.get("WELCOMEBOT_PROMPTS_DIR", "").strip()
+    if raw == "":
+        return config_path("prompts")
+    path = Path(raw)
+    if path.is_absolute():
+        return path
+    return repo_root() / path

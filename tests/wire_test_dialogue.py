@@ -13,6 +13,7 @@ from welcomebot.llm_health_source import LlmHealthSource
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.persona_pair import PersonaPair
 from welcomebot.prompt_book import PromptBook
+from welcomebot.prompt_profile import PromptProfile
 from welcomebot.repo_paths import config_path
 from welcomebot.stand_catalog_text import stands_by_index, stands_for_prompt
 from welcomebot.stands_loader import load_stands
@@ -49,4 +50,5 @@ def wire_test_dialogue(
         client=client,
         health=health,
         language=LanguageGuard(load_language_rules(config_path("language.yaml"))),
+        profile=PromptProfile.standard(),
     )

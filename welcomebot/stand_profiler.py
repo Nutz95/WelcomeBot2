@@ -74,6 +74,7 @@ class StandProfiler:
 
 
 def _briefing_or_empty(completion: LlmCompletion) -> str:
+    kiosk_event(f"strategie: reponse\n{completion.content}")
     if completion.finish_reason in _TRUNCATED:
         kiosk_event(f"strategie tronquee ({completion.finish_reason})")
         return ""

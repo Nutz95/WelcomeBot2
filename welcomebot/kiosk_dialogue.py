@@ -3,6 +3,7 @@
 import asyncio
 import time
 
+from welcomebot.briefing_clip import clip_briefing
 from welcomebot.flow_settings import FlowSettings
 from welcomebot.language_guard import LanguageGuard
 from welcomebot.kiosk_event import kiosk_event
@@ -14,6 +15,7 @@ from welcomebot.llm_response_error import LlmResponseError
 from welcomebot.llm_timeout import LlmTimeout
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.prompt_book import PromptBook
+from welcomebot.prompt_profile import PromptProfile
 from welcomebot.parsed_step import ParsedStep
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.step_json_parser import parse_step
@@ -39,6 +41,7 @@ class KioskDialogue:
         client: LlmCompleter,
         health: LlmHealthSource,
         language: LanguageGuard,
+        profile: PromptProfile,
     ) -> None:
         self._session = session
         self._flow = flow
@@ -50,6 +53,7 @@ class KioskDialogue:
         self._client = client
         self._health = health
         self._language = language
+        self._profile = profile
         self._lock = asyncio.Lock()
         self._task: asyncio.Task[None] | None = None
         self._system = ""
@@ -57,18 +61,19 @@ class KioskDialogue:
 
     def set_briefing(self, briefing: str) -> None:
         """Install the stand analysis by rendering the system prompt once."""
+        clipped = clip_briefing(briefing, self._profile.briefing_max_chars)
         self._system = self._prompts.render(
             "system.md",
             {
                 "stands": self._stands_text,
                 "response_schema": self._schema_text,
-                "stand_briefing": briefing,
+                "stand_briefing": clipped,
                 "language_guard": self._language.prompt_text(),
                 "max_choices": str(self._flow.choice_slots - 1),
                 "max_label_chars": str(self._flow.max_label_chars),
             },
         )
-        kiosk_event(f"strategie injectee dans le prompt system:\n{briefing}")
+        kiosk_event("strategie injectee dans le prompt system:\n" + clipped)
 
     def open_for_visitors(self) -> None:
         """Open the guide screen after a successful stand strategy."""
@@ -127,12 +132,13 @@ class KioskDialogue:
             self._session.apply_step(step, time.monotonic())
 
     async def _read_step(self, turn: TurnView) -> ParsedStep:
-        step = await self._complete_once(self._user_prompt(turn))
+        user = self._user_prompt(turn)
+        step = await self._complete_once(user)
         hits = self._language.hits_in(step)
         if not hits:
             return step
         kiosk_event(f"llm: mots interdits {', '.join(hits)}")
-        retry = self._prompts.render("language_retry.md", {"hits": ", ".join(hits)})
+        retry = user + "\n" + self._prompts.render("language_retry.md", {"hits": ", ".join(hits)})
         step = await self._complete_once(retry)
         hits = self._language.hits_in(step)
         if hits:
@@ -198,9 +204,8 @@ class KioskDialogue:
         return pins
 
     def _user_prompt(self, turn: TurnView) -> str:
-        name = "first_turn.md" if turn.opening else "next_turn.md"
         return self._prompts.render(
-            name,
+            self._turn_prompt_name(turn),
             {
                 "guide_alias": turn.guide_alias,
                 "guide_voice": turn.guide_voice,
@@ -208,6 +213,13 @@ class KioskDialogue:
                 "last_choice": turn.last_choice,
             },
         )
+
+    def _turn_prompt_name(self, turn: TurnView) -> str:
+        if turn.opening:
+            return "first_turn.md"
+        if self._profile.finish_after_answers > 0 and turn.answered >= self._profile.finish_after_answers:
+            return "finish_turn.md"
+        return "next_turn.md"
 
 
 def _lamp(health: LlmHealthSnapshot, busy: bool) -> LlmLamp:

@@ -1,18 +1,16 @@
-"""Load expected LLM runtime knobs from YAML, with optional env overrides.
+"""Load expected LLM runtime knobs from YAML.
 
 Token budgets stay high enough that low reasoning still leaves room for the JSON.
 """
 
-import os
 from pathlib import Path
 from typing import cast
 
 import yaml
 
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
+from welcomebot.reasoning_effort import checked_effort
 from welcomebot.yaml_fields import YamlMap, yaml_float, yaml_int, yaml_str
-
-_SUPPORTED_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh"})
 
 
 def load_llm_runtime(path: Path) -> LlmRuntimeExpectations:
@@ -31,14 +29,8 @@ def load_llm_runtime(path: Path) -> LlmRuntimeExpectations:
         raise ValueError("profile token budget is inconsistent")
     return LlmRuntimeExpectations(
         context_tokens=context_tokens,
-        reasoning_effort=_effort_override(
-            "WELCOMEBOT_LLM_REASONING_EFFORT",
-            _effort(item, "reasoning_effort"),
-        ),
-        profile_reasoning_effort=_effort_override(
-            "WELCOMEBOT_LLM_PROFILE_REASONING_EFFORT",
-            _effort(item, "profile_reasoning_effort"),
-        ),
+        reasoning_effort=_effort(item, "reasoning_effort"),
+        profile_reasoning_effort=_effort(item, "profile_reasoning_effort"),
         temperature=yaml_float(item, "temperature"),
         chat_max_tokens=yaml_int(item, "chat_max_tokens"),
         probe_max_tokens=yaml_int(item, "probe_max_tokens"),
@@ -58,18 +50,4 @@ def load_llm_runtime(path: Path) -> LlmRuntimeExpectations:
 
 
 def _effort(item: YamlMap, key: str) -> str:
-    effort = yaml_str(item, key).strip().lower()
-    return _checked_effort(effort, key)
-
-
-def _effort_override(env_name: str, fallback: str) -> str:
-    raw = os.environ.get(env_name, "").strip().lower()
-    if raw == "":
-        return fallback
-    return _checked_effort(raw, env_name)
-
-
-def _checked_effort(effort: str, label: str) -> str:
-    if effort not in _SUPPORTED_EFFORTS:
-        raise ValueError(f"{label} must be one of: {', '.join(sorted(_SUPPORTED_EFFORTS))}")
-    return effort
+    return checked_effort(yaml_str(item, key).strip().lower(), key)
