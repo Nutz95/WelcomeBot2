@@ -1,29 +1,38 @@
 ---
-description: Public Python classes, functions, and methods must have docstrings
+description: Require docstrings on public Python classes, enums, and callables
 globs: "**/*.py"
 alwaysApply: true
 ---
 
 # Public docstrings
 
-Every **public** class, function, and method (name does not start with `_`) must have a docstring.
-
-Private helpers (`_parse`, `_load`, …) are exempt. Tests are scanned by project policy (often skipped by `PublicDocstringGuard`).
+Every **public** Python type and callable must have a docstring.
 
 ## Required
 
+- Public classes (including `Enum`, `Protocol`, `TypedDict`, exceptions)
+- Public module-level functions (`def` / `async def` not starting with `_`)
+- Public methods (same rule; **dunder** methods like `__init__` are exempt)
+
+Private names (`_foo`) do not need docstrings.
+
+## Prefer
+
 ```python
-def load_stands(path: Path) -> list[StandRecord]:
-    """Load stands YAML into typed records."""
+class BindSettings:
+    """HTTP bind host and port for the local web server."""
+
+    host: str
+    port: int
+
+def load_text(self, text: str) -> BindSettings:
+    """Parse YAML text into validated bind settings."""
 ```
 
-## Forbidden
+## Rare exemption
 
 ```python
-def load_stands(path: Path) -> list[StandRecord]:
-    raw = path.read_text()
+# solid-no-docstring: <reason>
 ```
 
-Exemption marker (rare): `# solid-public-docstring: <reason>` on a preceding line.
-
-Enforced by `python_guardrails.PublicDocstringGuard`.
+immediately above the type or callable.

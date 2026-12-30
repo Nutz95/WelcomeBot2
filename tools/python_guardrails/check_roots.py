@@ -56,7 +56,7 @@ def check_roots(
 
 
 def format_violations(violations: list[GuardViolation]) -> str:
-    """Render violations as a stable multi-line string for assertions/logs."""
+    """Format violations as a multi-line bullet list for assertion messages."""
     return "\n".join(
         f"- {item.path}: {item.kind} ({item.detail})" for item in violations
     )

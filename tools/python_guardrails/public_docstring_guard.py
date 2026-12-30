@@ -1,5 +1,3 @@
-"""Require docstrings on public classes, functions, and methods."""
-
 import ast
 from pathlib import Path
 
@@ -10,11 +8,11 @@ from python_guardrails.scan_paths import (
     preceding_lines_contain_marker,
 )
 
-SOLID_PUBLIC_DOCSTRING_MARKER = "solid-public-docstring:"
+SOLID_NO_DOCSTRING_MARKER = "solid-no-docstring:"
 
 
 class PublicDocstringGuard:
-    """Fail when a public API symbol has no docstring."""
+    """Require docstrings on public classes, enums, and public functions/methods."""
 
     def __init__(
         self,
@@ -25,7 +23,7 @@ class PublicDocstringGuard:
         self._skip_tests = skip_tests
 
     def check(self, roots: list[Path]) -> list[GuardViolation]:
-        """Scan roots and return missing-docstring violations."""
+        """Scan roots and return missing-public-docstring violations."""
         violations: list[GuardViolation] = []
         for path in iter_python_files(
             roots,
@@ -44,38 +42,89 @@ class PublicDocstringGuard:
             return [GuardViolation(path=path, kind="syntax_error", detail=str(error))]
 
         found: list[GuardViolation] = []
-        for node in ast.walk(tree):
-            api_node = self._is_public_api_node(node)
-            if api_node is None:
-                continue
-            if preceding_lines_contain_marker(
-                lines, int(api_node.lineno or 0), SOLID_PUBLIC_DOCSTRING_MARKER
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef) and self._is_public_name(node.name):
+                found.extend(self._check_class(path, lines, node))
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if self._is_public_name(node.name) and not self._is_dunder(node.name):
+                    found.extend(
+                        self._check_callable(
+                            path,
+                            lines,
+                            node,
+                            kind="missing_public_function_docstring",
+                        )
+                    )
+        return found
+
+    def _check_class(
+        self,
+        path: Path,
+        lines: list[str],
+        node: ast.ClassDef,
+    ) -> list[GuardViolation]:
+        found: list[GuardViolation] = []
+        if not self._has_docstring(node):
+            if not preceding_lines_contain_marker(
+                lines, int(node.lineno or 0), SOLID_NO_DOCSTRING_MARKER
             ):
+                found.append(
+                    GuardViolation(
+                        path=path,
+                        kind="missing_public_type_docstring",
+                        detail=(
+                            f"line {node.lineno}: public type {node.name} "
+                            "needs a docstring"
+                        ),
+                    )
+                )
+        for child in node.body:
+            if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            if ast.get_docstring(api_node) is not None:
+            if not self._is_public_name(child.name):
                 continue
-            found.append(
-                GuardViolation(
-                    path=path,
-                    kind="missing_public_docstring",
-                    detail=(
-                        f"line {api_node.lineno}: public {type(api_node).__name__} "
-                        f"{api_node.name} needs a docstring"
-                    ),
+            if self._is_dunder(child.name):
+                continue
+            found.extend(
+                self._check_callable(
+                    path,
+                    lines,
+                    child,
+                    kind="missing_public_method_docstring",
                 )
             )
         return found
 
-    def _is_public_api_node(
-        self, node: ast.AST
-    ) -> ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef | None:
-        if isinstance(node, ast.ClassDef) and self._is_public_name(node.name):
-            return node
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and self._is_public_name(
-            node.name
+    def _check_callable(
+        self,
+        path: Path,
+        lines: list[str],
+        node: ast.FunctionDef | ast.AsyncFunctionDef,
+        *,
+        kind: str,
+    ) -> list[GuardViolation]:
+        if self._has_docstring(node):
+            return []
+        if preceding_lines_contain_marker(
+            lines, int(node.lineno or 0), SOLID_NO_DOCSTRING_MARKER
         ):
-            return node
-        return None
+            return []
+        return [
+            GuardViolation(
+                path=path,
+                kind=kind,
+                detail=(
+                    f"line {node.lineno}: public callable {node.name} "
+                    "needs a docstring"
+                ),
+            )
+        ]
+
+    def _has_docstring(self, node: ast.AST) -> bool:
+        return ast.get_docstring(node) is not None
 
     def _is_public_name(self, name: str) -> bool:
         return not name.startswith("_")
+
+    def _is_dunder(self, name: str) -> bool:
+        return name.startswith("__") and name.endswith("__")

@@ -17,12 +17,12 @@ description: >-
 - Max **~30 methods** per class
 - Prefer function bodies under **~60 lines** (extract helpers)
 - **No nested classes** — move inner types to their own header/TU
-- **Exactly one** primary type (`class` / `struct` / `enum` / `enum class`) per public header.
-  Prefer many small headers over hunting a type inside a packed `.h`. Do not pack
-  `enum` + `struct` + `I*` into one file; split them. See skill `esp-one-type-per-file`.
+- **Exactly one** primary type (`class` / `struct` / `enum` / `enum class`) per public header
+  when the project’s guardrails enable one-type-per-header on that root. Do not pack
+  `enum` + `struct` + `I*` into one `.h`; split them.
 
 Wire the check with your repo’s guardrail tool (e.g. `esp_cpp_guardrails` /
-`-OneTypePerHeaderRoots` listing **every** ESP tree you own — board HAL, bridges, hubs).
+`-OneTypePerHeaderRoots` listing the trees you care about — board HAL, bridges, etc.).
 
 ## Language & style
 

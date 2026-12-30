@@ -2,12 +2,13 @@
 name: solid-python
 description: >-
   SOLID Python guardrails: max 400 lines/file, max 30 methods/class, max 60 lines/function,
-  no object/Any, concrete TypedDict/dataclass typing, exactly one type per file, no nested
-  classes or nested defs, no getattr/hasattr duck-typing, no owned NamedTuple/positional
-  tuples, no tuple[T, ...] collections or tuple returns, strict DI at composition roots
-  (Protocol / ABC, fakes under tests/fakes — no monkeypatch setattr on collaborators).
-  Use when writing or reviewing Python, APIs, DTOs, Flask/FastAPI services, or when
-  the user mentions typing, modularity, DI, or file-size limits.
+  public docstrings on classes/enums/public callables, no object/Any, concrete
+  TypedDict/dataclass typing, exactly one type per file, no nested classes or nested defs,
+  no getattr/hasattr duck-typing, no owned NamedTuple/positional tuples, no tuple[T, ...]
+  collections or tuple returns, strict DI at composition roots (Protocol / ABC, fakes under
+  tests/fakes — no monkeypatch setattr on collaborators). Use when writing or reviewing
+  Python, APIs, DTOs, Flask/FastAPI services, or when the user mentions typing, modularity,
+  DI, docstrings, or file-size limits.
 ---
 
 # SOLID Python
@@ -18,12 +19,12 @@ description: >-
 - Max **30 methods** per class
 - Max **60 lines** per function / method body
 - **Exactly one** top-level type per file: `class` / `TypedDict` / `Enum` / `Protocol` / exception
+- **Public docstrings** on every public class / enum / Protocol / TypedDict / exception,
+  every public module-level function, and every public method (dunders exempt; `_private` exempt)
 - **No nested classes** and **no nested `def` / `async def`** in production
 - **No** `tuple[T, ...]` collections — use `list[T]`
 - **No** heterogeneous tuple returns / multi-value unpacking APIs — use a `dataclass`
 - **No** owned `namedtuple` / `NamedTuple` / positional tuple value objects
-
-- Public classes / functions / methods (names **not** starting with `_`) **must** have a docstring
 
 Rare exemptions (document on the line above):
 
@@ -31,7 +32,7 @@ Rare exemptions (document on the line above):
 # solid-function-max-lines: <reason>
 # solid-nested-def: <reason>
 # solid-getattr: <reason>
-# solid-public-docstring: <reason>
+# solid-no-docstring: <reason>
 ```
 
 ## Typing (non-negotiable)
@@ -43,31 +44,6 @@ Prefer:
 - `TypedDict`, `dataclass`, `Enum`, `X | None`
 - `list[Concrete]`, `dict[str, Concrete]`
 - Annotated public function parameters and return type
-
-### No redundant casts on already-typed values
-
-Do **not** wrap annotated params / dataclass fields in `bool()`, `str()`, `int()`,
-`float()`, or `list()` when the static type is already that type. Read the
-annotation first. Cast once at untyped edges (JSON / env / external API) only.
-`.strip()` / clamp / parse are fine — those change meaning, they are not type casts.
-
-Forbidden:
-
-```python
-def update(self, *, enabled: bool, label: str) -> None:
-    self._enabled = bool(enabled)
-    self._label = str(label or "")
-```
-
-Allowed:
-
-```python
-def update(self, *, enabled: bool, label: str) -> None:
-    self._enabled = enabled
-    self._label = label.strip()
-```
-
-See Cursor rule `python-no-redundant-casts`.
 
 Forbidden:
 
@@ -152,13 +128,29 @@ Smell → fix:
 - Catch concrete exceptions and chain with `from error`
 - No inline imports unless a documented circular-dependency exception
 
+## Public docstrings
+
+Required on:
+
+- Public types (`class`, `Enum`, `Protocol`, `TypedDict`, exceptions)
+- Public module-level `def` / `async def`
+- Public methods (name does not start with `_`; `__init__` and other dunders are exempt)
+
+```python
+class TrackRef:
+    """One playlist entry after resolve (and optional YouTube match)."""
+
+def compose(self) -> ComposedApplication:
+    """Wire version check, settings, and the FastAPI app."""
+```
+
 ## Checklist
 
 - [ ] File stays under 400 lines; functions under 60 lines
 - [ ] Exactly one type definition in the file
+- [ ] Public types and public callables have docstrings
 - [ ] No nested class / nested def
 - [ ] No `object` / `Any` / bare collections
-- [ ] No redundant `bool()` / `str()` / `int()` on already-typed params or fields
 - [ ] No variadic tuples, owned NamedTuples, or domain multi-value tuple returns
 - [ ] No `getattr` / `hasattr` duck-typing
 - [ ] New JSON shapes have a TypedDict
