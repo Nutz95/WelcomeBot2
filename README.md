@@ -62,9 +62,9 @@ Le profil web `WELCOMEBOT_UI_PROFILE=kiosk` allège encore la page Chromium (pas
 | `maixcam/cam1_gesture/` | App MaixCam1 (`main.py` MaixVision) |
 | `maixcam/cam2_depth/` | Réservé MaixCam2 profondeur |
 | `maixcam/cam2_llm/` | Serveur HTTP OpenAI du LLM Qwen 4k |
-| `config/` | Stands démo + personas (avatar+alias) |
+| `config/` | Stands démo + un dossier par guide |
 | `tests/` | Unitaires + qualité |
 
 ## Config démo
 
-`config/stands.yaml` et `config/personas.yaml` sont des **graines de simulation** (cuisine, dev, chauffeur, armée, gendarmerie, santé…). Remplace-les quand la liste réelle du salon arrive ; les `map_pin` (0..1) servent à l’overlay plan.
+`config/stands.yaml` et les dossiers `config/guides/<id>/persona.yaml` sont des **graines de simulation**. Chaque guide porte son alias, sa voix et les paramètres de mouvement du badge natif. Sur le kiosk, ajouter un guide, c’est ajouter un dossier. L’UI web de secours a encore besoin de l’avatar et d’une classe dans `avatar_motion.css`. Les `map_pin` (0..1) servent à l’overlay plan.

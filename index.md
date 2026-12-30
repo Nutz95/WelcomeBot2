@@ -44,7 +44,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `app_factory` | FastAPI factory + static mount + métriques MQTT mode web |
 | `kiosk_main` / `kiosk_async_loop` / `kiosk_session_pump` / `kiosk_loop` / `kiosk_painter` / `kiosk_paint_input` | Fenêtre native pygame ; MQTT, boot LLM et ticker au composition root, pump = snapshots |
 | `open_output_layout` / `wlr_output_layout` / `subprocess_wlr_randr` | Remet HDMI en landscape natif ; le kiosk tourne le cadre en GPU |
-| `open_frame_presenter` / `fallback_frame_presenter` / `sdl_frame_presenter` / `software_frame_presenter` | Présentation plein écran, rotation portrait GPU ou repli logiciel si l'ouverture GPU échoue |
+| `open_frame_presenter` / `fallback_frame_presenter` / `sdl_frame_presenter` / `software_frame_presenter` / `pygame_display_size` | Présentation à la résolution active, rotation portrait GPU ou repli logiciel si l'ouverture GPU échoue |
 | `preview_mode` / `open_preview_source` / `mjpeg_preview_client` / `urllib_mjpeg_opener` / `preview_painter` / `wire_skeleton_painter` / `silhouette_painter` / `pose_bones` / `pose_point_mapper` / `chip_painter` / `timeout_painter` / `finish_painter` / `guide_badge_painter` / `wait_painter` / `wait_buddy_painter` | Flux MJPEG kiosk, squelette filaire ou silhouette, pastilles, timeout, plan de fin, badge guide, buddy d'attente |
 | `gesture_store` / `system_clock` / `mqtt_gesture_bridge` / `paho_mqtt_pose_client` | Dernière pose MQTT ; expire après 1,5 s sans nouveau sample |
 | `cam_stream_url` / `welcome_app_state` | URL MJPEG exigée seulement par le web et le kiosk caméra ; état FastAPI typé |
@@ -54,7 +54,9 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `stand_record` | Stand typé |
 | `persona_pair` | Avatar+alias pairé |
 | `stands_loader` | YAML → stands |
-| `personas_loader` | YAML → personas |
+| `guides_loader` / `loaded_guides` / `motion_params` / `motion_params_loader` / `guide_motion_factory` / `wave_motion` / `spin_motion` / `guide_motion_catalog` | Dossiers `config/guides/<id>/persona.yaml` → personas et mouvements |
+| `yaml_fields` | Lecture YAML validée : scalaires, listes et mappings imbriqués |
+| `rgb_color` / `pygame_ink` / `layout_spacing` | Couleurs typées, dessin pygame à la frontière, tokens de mise en page |
 | `flow_loader` / `dialogue_session` / `kiosk_dialogue` | Parcours visiteur, reset, timeouts |
 | `openai_chat_client` / `lmstudio_client` / `loaded_model_client` / `health_catalog` / `health_parser` / `llm_health` | Chat OpenAI partagé, charge LM Studio, santé Basalt ou caméra |
 | `prompt_profile` / `briefing_clip` / `llm_runtime_env` / `reasoning_effort` | Overlay compact caméra, clip briefing, budgets runtime, efforts |
@@ -80,7 +82,7 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | Path | Rôle |
 |------|------|
 | `config/stands.yaml` | Seed démo stands + `map_pin` |
-| `config/personas.yaml` | Seed avatar+alias |
+| `config/guides/<id>/persona.yaml` | Seed avatar+alias+mouvement |
 | `config/flow.yaml` | Textes d'écran, timeouts, choix reset |
 | `config/language.yaml` | Mots à éviter et formes françaises à préférer |
 | `config/llm/` | Schéma JSON et paramètres attendus du modèle |
@@ -92,8 +94,8 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | Path | Rôle |
 |------|------|
 | `tests/quality/test_guardrails.py` | SOLID fail-closed |
-| `tests/test_stands_loader.py` | Charge stands démo |
-| `tests/test_personas_loader.py` | Charge personas démo |
+| `tests/test_stands_loader.py` / `test_yaml_fields.py` | Charge stands démo et rejette les nœuds YAML invalides |
+| `tests/test_guides_loader.py` / `test_guide_badge_motion.py` | Charge les dossiers guides démo et le catalogue CSS |
 | `tests/test_host_metrics.py` | Payload MQTT des métriques hôte |
 | `tests/test_display_layout.py` | Frames landscape / portrait_cw / portrait_ccw |
 | `tests/test_choice_hold.py` / `test_choice_geometry.py` | Hold et secteurs de la jauge native |
