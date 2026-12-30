@@ -1,12 +1,15 @@
 /**Draw COCO-17 pose bones on the preview and optional upper-body zoom.*/
 
 const poseBones = [
-  [0, 1], [0, 2], [1, 3], [2, 4],
   [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
   [5, 11], [6, 12], [11, 12],
   [11, 13], [13, 15], [12, 14], [14, 16],
 ];
 const upperPoseBones = poseBones.filter(([a, b]) => a <= 10 && b <= 10);
+const WIRE_WIDTH = 5;
+const HEAD_MIN = 12;
+const HEAD_RATIO = 0.09;
+const HEAD_SHOULDER_LIFT = 12;
 
 export class LandmarkOverlay {
   /**Bind canvases and paint when pose payloads arrive.*/
@@ -86,9 +89,10 @@ export class LandmarkOverlay {
     };
   }
 
-  _drawBones(target, points, color, radius, links) {
+  _drawBones(target, points, color, links) {
     target.strokeStyle = color;
-    target.lineWidth = 2;
+    target.lineWidth = WIRE_WIDTH;
+    target.lineCap = "round";
     target.beginPath();
     for (const [a, b] of links) {
       if (!points[a] || !points[b]) {
@@ -98,15 +102,13 @@ export class LandmarkOverlay {
       target.lineTo(points[b].x, points[b].y);
     }
     target.stroke();
-    target.fillStyle = color;
-    for (const point of points) {
-      if (!point) {
-        continue;
-      }
-      target.beginPath();
-      target.arc(point.x, point.y, radius, 0, Math.PI * 2);
-      target.fill();
+    const head = points[0] || _shoulderHead(points);
+    if (!head) {
+      return;
     }
+    target.beginPath();
+    target.arc(head.x, head.y, _headRadius(points, target.canvas), 0, Math.PI * 2);
+    target.stroke();
   }
 
   _drawPreview(payload, raw) {
@@ -118,7 +120,7 @@ export class LandmarkOverlay {
         ? null
         : this._mapPoint(point, srcW, srcH, this._canvas.width, this._canvas.height)
     ));
-    this._drawBones(this._ctx, mapped, "rgba(0, 220, 120, 0.95)", 3, poseBones);
+    this._drawBones(this._ctx, mapped, "rgba(0, 220, 120, 0.95)", poseBones);
   }
 
   _drawZoom(source, payload) {
@@ -162,6 +164,27 @@ export class LandmarkOverlay {
         y: offsetY + (point.y - minY) * scale,
       };
     });
-    this._drawBones(this._zoomCtx, mapped, "rgba(232, 245, 107, 0.95)", 5, upperPoseBones);
+    this._drawBones(this._zoomCtx, mapped, "rgba(232, 245, 107, 0.95)", upperPoseBones);
   }
+}
+
+function _shoulderHead(points) {
+  const left = points[5];
+  const right = points[6];
+  if (!left || !right) {
+    return null;
+  }
+  return { x: (left.x + right.x) / 2, y: Math.min(left.y, right.y) - HEAD_SHOULDER_LIFT };
+}
+
+function _headRadius(points, canvas) {
+  const left = points[5];
+  const right = points[6];
+  if (left && right) {
+    const span = Math.abs(right.x - left.x);
+    if (span > 0) {
+      return Math.max(HEAD_MIN, Math.floor(span / 3));
+    }
+  }
+  return Math.max(HEAD_MIN, Math.floor(Math.min(canvas.width, canvas.height) * HEAD_RATIO));
 }

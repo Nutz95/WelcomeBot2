@@ -10,6 +10,8 @@ import pygame
 from welcomebot.display_palette import DOCK, REST
 from welcomebot.gesture_snapshot import GestureSnapshot
 from welcomebot.landmark_point import LandmarkPoint
+from welcomebot.pose_head import head_radius
+from welcomebot.pose_point_mapper import PosePointMapper
 from welcomebot.preview_mode import PreviewMode
 from welcomebot.preview_painter import PreviewPainter
 from welcomebot.screen_rect import ScreenRect
@@ -43,7 +45,7 @@ def test_camera_preview_draws_the_fitted_jpeg() -> None:
     pygame.quit()
 
 
-def test_camera_preview_draws_a_thin_wire_joint() -> None:
+def test_camera_preview_draws_one_large_head_circle() -> None:
     pygame.init()
     pygame.display.set_mode((160, 120))
     painter = PreviewPainter(PreviewMode.camera, WireSkeletonPainter())
@@ -55,14 +57,25 @@ def test_camera_preview_draws_a_thin_wire_joint() -> None:
         updated_at_monotonic=1.0,
         frame_width=32,
         frame_height=24,
-        landmarks=[LandmarkPoint(16.0, 12.0, 0.0)],
+        landmarks=[
+            LandmarkPoint(16.0, 12.0, 0.0),
+            LandmarkPoint(-1.0, -1.0, 0.0),
+            LandmarkPoint(-1.0, -1.0, 0.0),
+            LandmarkPoint(-1.0, -1.0, 0.0),
+            LandmarkPoint(-1.0, -1.0, 0.0),
+            LandmarkPoint(8.0, 16.0, 0.0),
+            LandmarkPoint(24.0, 16.0, 0.0),
+        ],
     )
     painter.draw(canvas, rect, _jpeg(), pose, REST)
-    joint = canvas.get_at((80, 60))
-    beside = canvas.get_at((88, 60))
-    assert pixel_matches(joint, REST)
-    assert not pixel_matches(beside, REST)
-    assert beside.g > beside.r
+    mapped = PosePointMapper().map(rect, pose)
+    radius = head_radius(rect, mapped)
+    bone = canvas.get_at((80, 80))
+    rim = canvas.get_at((80, 60 + radius - 1))
+    outside = canvas.get_at((80, 60 + radius + 2))
+    assert pixel_matches(bone, REST)
+    assert pixel_matches(rim, REST)
+    assert not pixel_matches(outside, REST)
     pygame.display.quit()
     pygame.quit()
 

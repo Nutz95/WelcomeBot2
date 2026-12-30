@@ -12,11 +12,11 @@ from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
 from welcomebot.silhouette_rest import LANDMARK_COUNT, rest_silhouette
 
-_BODY_WIDTH = 10
-_MIN_WIDTH = 6
+_BODY_WIDTH = 12
+_MIN_WIDTH = 8
 _SHADOW_EXTRA = 8
-_HEAD_MIN = 10
-_HEAD_EXTRA = 4
+_HEAD_MIN = 16
+_HEAD_EXTRA = 8
 
 
 class SilhouettePainter:
