@@ -20,6 +20,7 @@ from welcomebot.preview_mode import PreviewMode
 from welcomebot.preview_painter import PreviewPainter
 from welcomebot import pygame_ink
 from welcomebot.screen_point import ScreenPoint
+from welcomebot.screen_rect import ScreenRect
 from welcomebot.session_phase import SessionPhase
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.timeout_painter import TimeoutPainter
@@ -98,8 +99,8 @@ class KioskPainter:
         layout = paint.layout
         view = paint.snapshot.view
         if not self._waiting(view.phase) and self._show_guide(view.phase, view.guide_avatar):
-            pygame_ink.fill_rect(surface, layout.prompt, BG)
-            self._prompt(surface, layout, paint.snapshot, paint.now_ms)
+            pygame_ink.fill_rect(surface, self._prompt_band(layout), BG)
+            self._prompt_bottom = self._prompt(surface, layout, paint.snapshot, paint.now_ms)
         pygame_ink.fill_rect(surface, layout.dock, BG_DEEP)
         self._dock(surface, paint)
         self._wait_overlay(surface, paint)
@@ -170,6 +171,10 @@ class KioskPainter:
         if not self._waiting(paint.snapshot.view.phase):
             return
         self._wait.draw(surface, paint.layout.wait, paint.snapshot, paint.now_ms)
+
+    def _prompt_band(self, layout: DisplayLayout) -> ScreenRect:
+        height = max(1, self._prompt_bottom - layout.prompt.y)
+        return ScreenRect(layout.prompt.x, layout.prompt.y, layout.prompt.width, height)
 
     def _waiting(self, phase: SessionPhase) -> bool:
         return phase in {SessionPhase.thinking, SessionPhase.preparing}

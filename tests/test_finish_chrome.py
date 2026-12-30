@@ -30,12 +30,20 @@ from welcomebot.preview_mode import PreviewMode
 from tests.fakes.fake_guide_motion_catalog import FakeGuideMotionCatalog
 from welcomebot.silhouette_painter import SilhouettePainter
 from welcomebot.preview_sample import PreviewSample
+from welcomebot.repo_paths import floorplan_path
 from welcomebot.session_phase import SessionPhase
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.session_view_state import SessionViewState
 
 
-def _finish(*, hint: str, ready: bool, timeout_kind: str, remaining: float) -> SessionSnapshot:
+def _finish(
+    *,
+    hint: str,
+    ready: bool,
+    timeout_kind: str,
+    remaining: float,
+    guide_avatar: str = "",
+) -> SessionSnapshot:
     return SessionSnapshot(
         view=SessionViewState(
             revision=9,
@@ -53,7 +61,7 @@ def _finish(*, hint: str, ready: bool, timeout_kind: str, remaining: float) -> S
             history=[],
             stand_indexes=[1],
             busy=False,
-            guide_avatar="",
+            guide_avatar=guide_avatar,
             guide_motion="",
             guide_zone=0,
         ),
@@ -70,7 +78,11 @@ def _frame() -> DisplayFrame:
     return build_display_frame(1280, 720, "landscape")
 
 
-def _paint(layout: DisplayLayout, snapshot: SessionSnapshot) -> KioskPaintInput:
+def _paint(
+    layout: DisplayLayout,
+    snapshot: SessionSnapshot,
+    now_ms: int = 0,
+) -> KioskPaintInput:
     return KioskPaintInput(
         layout=layout,
         snapshot=snapshot,
@@ -79,7 +91,7 @@ def _paint(layout: DisplayLayout, snapshot: SessionSnapshot) -> KioskPaintInput:
         angle_deg=-75.0,
         aim_zone=0,
         preview_jpeg=None,
-        now_ms=0,
+        now_ms=now_ms,
         stamp=build_paint_stamp(
             snapshot,
             None,
@@ -88,9 +100,23 @@ def _paint(layout: DisplayLayout, snapshot: SessionSnapshot) -> KioskPaintInput:
             0,
             _frame(),
             PreviewSample(None, 0),
-            0,
+            now_ms,
         ),
     )
+
+
+def _painter() -> KioskPainter:
+    return KioskPainter(
+        KioskFonts(1280, 720),
+        FakeAvatarStore(),
+        PreviewMode.silhouette,
+        SilhouettePainter(),
+        FakeGuideMotionCatalog(),
+    )
+
+
+def _same_pixels(left: pygame.Surface, right: pygame.Surface) -> bool:
+    return pygame.image.tobytes(left, "RGB") == pygame.image.tobytes(right, "RGB")
 
 
 def _hint_row(surface: pygame.Surface, layout: DisplayLayout) -> tuple[tuple[int, int, int], ...]:
@@ -113,26 +139,65 @@ def test_finish_ready_hint_replaces_the_reading_hint() -> None:
         timeout_kind="idle",
         remaining=0.0,
     )
-    live = KioskPainter(
-        KioskFonts(1280, 720),
-        FakeAvatarStore(),
-        PreviewMode.silhouette,
-        SilhouettePainter(),
-        FakeGuideMotionCatalog(),
-    )
+    live = _painter()
     surface = pygame.Surface((1280, 720))
     live.draw(surface, _paint(layout, reading))
     live.draw(surface, _paint(layout, ready))
-    fresh = KioskPainter(
-        KioskFonts(1280, 720),
-        FakeAvatarStore(),
-        PreviewMode.silhouette,
-        SilhouettePainter(),
-        FakeGuideMotionCatalog(),
-    )
+    fresh = _painter()
     expected = pygame.Surface((1280, 720))
     fresh.draw(expected, _paint(layout, ready))
     assert _hint_row(surface, layout) == _hint_row(expected, layout)
+    pygame.quit()
+
+
+def test_finish_advice_stays_visible_on_a_live_guide_tick() -> None:
+    pygame.init()
+    pygame.display.set_mode((160, 120))
+    layout = DisplayLayout(1280, 720, DisplayOrientation.landscape)
+    snapshot = _finish(
+        hint="Lis tranquille",
+        ready=False,
+        timeout_kind="reading",
+        remaining=12.0,
+        guide_avatar="naine",
+    )
+    live = _painter()
+    surface = pygame.Surface((1280, 720))
+    live.draw(surface, _paint(layout, snapshot, 0))
+    live.draw(surface, _paint(layout, snapshot, 40))
+    expected = pygame.Surface((1280, 720))
+    _painter().draw(expected, _paint(layout, snapshot, 40))
+    assert _same_pixels(surface, expected)
+    pygame.display.quit()
+    pygame.quit()
+
+
+def test_finish_map_draws_the_demo_floorplan() -> None:
+    pygame.init()
+    pygame.display.set_mode((160, 120))
+    layout = DisplayLayout(1280, 720, DisplayOrientation.landscape)
+    snapshot = _finish(
+        hint="Lis tranquille",
+        ready=True,
+        timeout_kind="idle",
+        remaining=20.0,
+        guide_avatar="naine",
+    )
+    surface = pygame.Surface((1280, 720))
+    _painter().draw(surface, _paint(layout, snapshot))
+    plan = pygame.image.load(str(floorplan_path()))
+    sand = plan.get_at((plan.get_width() // 2, plan.get_height() // 2))
+    found = False
+    for y in range(layout.stage.y, layout.stage.y + layout.stage.height, 3):
+        for x in range(layout.stage.x, layout.stage.x + layout.stage.width, 3):
+            pixel = surface.get_at((x, y))
+            if pixel.r == sand.r and pixel.g == sand.g and pixel.b == sand.b:
+                found = True
+                break
+        if found:
+            break
+    assert found
+    pygame.display.quit()
     pygame.quit()
 
 
