@@ -14,7 +14,7 @@
   "prefill_step_size": 256,
   "decode_step_size": -1,
   "max_contexts": [4096],
-  "parallel": 8,
+  "parallel": 4,
   "check_level": 0,
   "tokenizer_type": "qwen2.5",
   "tokens_embed_num": 151936,

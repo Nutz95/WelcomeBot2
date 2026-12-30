@@ -30,11 +30,15 @@ $scpArgs = @(
 )
 
 Write-Step -Message "Measure KV on $($settings.Remote) mud=$MudPath"
-& scp @scpArgs (Join-Path $Here "measure_kv.py") (Join-Path $Here "measure_kv.sh") "$($settings.Remote):/tmp/"
+& ssh @sshArgs $settings.Remote "mkdir -p /root/tmp"
+if ($LASTEXITCODE -ne 0) {
+    throw "ssh mkdir /root/tmp failed"
+}
+& scp @scpArgs (Join-Path $Here "measure_kv.py") (Join-Path $Here "measure_kv.sh") "$($settings.Remote):/root/tmp/"
 if ($LASTEXITCODE -ne 0) {
     throw "scp measure_kv scripts failed"
 }
-& ssh @sshArgs $settings.Remote "bash /tmp/measure_kv.sh $MudPath"
+& ssh @sshArgs $settings.Remote "bash /root/tmp/measure_kv.sh $MudPath"
 if ($LASTEXITCODE -ne 0) {
     throw "measure_kv.sh failed"
 }
