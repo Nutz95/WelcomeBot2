@@ -50,6 +50,7 @@ CviRuntimePreloader().preload()
 from jpeg_stream_service import JpegStreamService
 from latest_mqtt_sender import LatestMqttSender
 from launcher_releaser import LauncherReleaser
+from mqtt_broker_settings import load_mqtt_broker_settings
 from mqtt_publisher import MqttPublisher
 from pose_event import PoseEvent
 from pose_reader import PoseReader
@@ -78,13 +79,11 @@ def main() -> None:
     """Show splash, run stream + MQTT loop, EXIT returns to launcher."""
     LauncherReleaser().release_if_requested()
 
-    mqtt_host = os.environ.get("WELCOMEBOT_MQTT_HOST", "192.168.4.1")
-    mqtt_port = int(os.environ.get("WELCOMEBOT_MQTT_PORT", "1883"))
-    topic = os.environ.get("WELCOMEBOT_MQTT_TOPIC_GESTURE", "welcomebot/cam/gesture")
+    mqtt = load_mqtt_broker_settings(_APP_DIR)
     stream_port = int(os.environ.get("WELCOMEBOT_CAM_STREAM_PORT", "8000"))
     stream_enabled_env = os.environ.get("WELCOMEBOT_CAM_STREAM", "1").strip()
 
-    print(f"welcomebot maixcam: mqtt={mqtt_host}:{mqtt_port} topic={topic}")
+    print(f"welcomebot maixcam: mqtt={mqtt.host}:{mqtt.port} topic={mqtt.topic}")
     print(f"app dir: {_APP_DIR}")
     if _MAIX_IMPORT_ERROR:
         print(f"hint: use device MaixPy python3, not a host/venv interpreter")
@@ -100,8 +99,8 @@ def main() -> None:
         print("jpeg stream disabled by WELCOMEBOT_CAM_STREAM")
 
     reader = PoseReader(display=disp, stream=stream)
-    sender = LatestMqttSender(MqttPublisher(mqtt_host, mqtt_port), topic)
-    print(f"mqtt target (USB Pi broker by default): {mqtt_host}:{mqtt_port}")
+    sender = LatestMqttSender(MqttPublisher(mqtt.host, mqtt.port), mqtt.topic)
+    print(f"mqtt target: {mqtt.host}:{mqtt.port}")
 
     while not _should_exit():
         sample = reader.read()

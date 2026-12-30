@@ -1,6 +1,6 @@
 id: welcomebot
 name: WelcomeBot
-version: 1.0.3
+version: 1.0.4
 author: WelcomeBot
 icon: ''
 desc: Body pose arm angle, MJPEG stream, MQTT keypoints
@@ -20,6 +20,7 @@ files:
   - latest_mqtt_sender.py
   - launcher_releaser.py
   - maix_pose_backend.py
+  - mqtt_broker_settings.py
   - mqtt_publisher.py
   - pose_body.py
   - pose_detection_view.py

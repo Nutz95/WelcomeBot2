@@ -120,6 +120,14 @@ function Export-PiDotEnv {
     }
     $map["WELCOMEBOT_MQTT_HOST"] = "127.0.0.1"
     $map["WELCOMEBOT_UI_PROFILE"] = "kiosk"
+    $camWifi = ""
+    if ($map.Contains("WELCOMEBOT_CAM_WIFI_HOST")) {
+        $camWifi = $map["WELCOMEBOT_CAM_WIFI_HOST"]
+    }
+    if ($camWifi -ne "") {
+        $map["WELCOMEBOT_CAM_HOST"] = $camWifi
+        $map["WELCOMEBOT_CAM_BASE_URL"] = "http://${camWifi}:8000"
+    }
     $out = New-Object System.Collections.Generic.List[string]
     foreach ($name in $order) {
         if (-not $map.Contains($name)) {
@@ -127,7 +135,7 @@ function Export-PiDotEnv {
         }
         [void]$out.Add("$name=$($map[$name])")
     }
-    foreach ($name in @("WELCOMEBOT_MQTT_HOST", "WELCOMEBOT_UI_PROFILE")) {
+    foreach ($name in @("WELCOMEBOT_MQTT_HOST", "WELCOMEBOT_UI_PROFILE", "WELCOMEBOT_CAM_HOST", "WELCOMEBOT_CAM_BASE_URL")) {
         if ($order -notcontains $name) {
             [void]$out.Add("$name=$($map[$name])")
         }

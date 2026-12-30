@@ -9,7 +9,7 @@
 
   Then install on device:
     .\Deploy-MaixCam.ps1 -InstallApp
-  or copy dist/*.zip and run: app_store_cli install /tmp/….zip
+  or copy dist/*.zip and run: app_store_cli install /root/tmp/….zip
 #>
 param(
     [ValidateSet("cam1_gesture")]
@@ -76,6 +76,7 @@ try {
         "latest_mqtt_sender.py",
         "launcher_releaser.py",
         "maix_pose_backend.py",
+        "mqtt_broker_settings.py",
         "mqtt_publisher.py",
         "pose_body.py",
         "pose_detection_view.py",

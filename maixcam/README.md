@@ -42,7 +42,7 @@ Prérequis Pi : Mosquitto écoute sur **toutes** les interfaces (`0_setup_rpi.ps
 Sur la cam (SSH), demo sans vrai geste — MQTT = IP Wi‑Fi du Pi si USB down :
 
 ```bash
-export WELCOMEBOT_MQTT_HOST=192.168.4.1
+export WELCOMEBOT_MQTT_HOST=<pi-wifi-ip>
 export WELCOMEBOT_CAM_DEMO_DIGIT=2
 cd /root/welcomebot-cam1-gesture && python3 main.py
 ```
@@ -59,6 +59,6 @@ Détails : `maixcam/cam1_gesture/README.md`.
 
 | Variable | Exemple | Rôle |
 |----------|---------|------|
-| `WELCOMEBOT_MQTT_HOST` | `192.168.4.1` | IP USB du Pi (broker) |
+| `WELCOMEBOT_MQTT_HOST` | IP Wi-Fi du Pi | Broker Mosquitto ; sinon `mqtt.env` puis défaut USB `192.168.4.1` |
 | `WELCOMEBOT_MQTT_PORT` | `1883` | Port Mosquitto |
 | `WELCOMEBOT_MQTT_TOPIC_GESTURE` | `welcomebot/cam/gesture` | Topic JSON pose |

@@ -25,6 +25,7 @@ $SourceDir = Join-Path $Root "maixcam\$App"
 
 . (Join-Path $Lib "Import-DotEnv.ps1")
 . (Join-Path $Lib "Write-Step.ps1")
+. (Join-Path $Lib "Resolve-MaixCamMqttHost.ps1")
 Import-DotEnv -Path (Join-Path $Root ".env") -Overwrite
 
 if (-not (Test-Path -LiteralPath $SourceDir)) {
@@ -64,8 +65,9 @@ Write-Step -Message "Deploy maixcam/$App -> $remoteTarget"
 
 $stage = Join-Path $env:TEMP ("welcomebot-maixcam-" + [guid]::NewGuid().ToString("N"))
 $zipPath = Join-Path $env:TEMP ("welcomebot-" + $App + ".zip")
-$remoteZip = "/tmp/welcomebot-$App.zip"
-$remotePkgZip = "/tmp/welcomebot-$App-maixpkg.zip"
+$remoteTmp = "/root/tmp"
+$remoteZip = "$remoteTmp/welcomebot-$App.zip"
+$remotePkgZip = "$remoteTmp/welcomebot-$App-maixpkg.zip"
 
 if ($WhatIf) {
     Write-Host "WHATIF: zip $SourceDir -> scp $remoteZip -> extract $RemoteDir"
@@ -95,7 +97,7 @@ try {
     Write-Step -Message "Build deploy zip"
     Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -Force
 
-    & ssh @sshArgs $sshTarget "mkdir -p '$RemoteDir/logs'"
+    & ssh @sshArgs $sshTarget "mkdir -p '$RemoteDir/logs' '$remoteTmp'"
     if ($LASTEXITCODE -ne 0) {
         throw "ssh mkdir failed with exit $LASTEXITCODE"
     }
@@ -123,6 +125,21 @@ PY
         throw "remote extract failed with exit $LASTEXITCODE"
     }
 
+    $mqttHost = Resolve-MaixCamMqttHost
+    $mqttPort = $env:WELCOMEBOT_MQTT_PORT
+    if (-not $mqttPort) {
+        $mqttPort = "1883"
+    }
+    $mqttEnvLocal = Join-Path $env:TEMP "welcomebot-maixcam-mqtt.env"
+    $mqttEnvBody = "WELCOMEBOT_MQTT_HOST=$mqttHost`nWELCOMEBOT_MQTT_PORT=$mqttPort`n"
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($mqttEnvLocal, $mqttEnvBody, $utf8)
+    Write-Step -Message "Write camera mqtt.env -> broker $mqttHost`:$mqttPort"
+    & scp @scpArgs $mqttEnvLocal "${CamUser}@${CamHost}:$RemoteDir/mqtt.env"
+    if ($LASTEXITCODE -ne 0) {
+        throw "scp mqtt.env failed with exit $LASTEXITCODE"
+    }
+
     if ($InstallApp) {
         $pkgZip = Get-ChildItem -LiteralPath (Join-Path $SourceDir "dist") -Filter "*.zip" -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTime -Descending |
@@ -140,30 +157,41 @@ PY
         if ($LASTEXITCODE -ne 0) {
             throw "app_store_cli install failed with exit $LASTEXITCODE"
         }
+        & scp @scpArgs $mqttEnvLocal "${CamUser}@${CamHost}:/maixapp/apps/welcomebot/mqtt.env"
+        if ($LASTEXITCODE -ne 0) {
+            throw "scp launcher mqtt.env failed with exit $LASTEXITCODE"
+        }
     }
 
     if (-not $SkipRestart) {
-        Write-Step -Message "Restart device entrypoint (SSH debug path)"
+        $restartDir = $RemoteDir
+        if ($InstallApp) {
+            $restartDir = "/maixapp/apps/welcomebot"
+        }
+        Write-Step -Message "Restart device entrypoint in $restartDir"
         $restart = @'
 mkdir -p '__REMOTE__/logs'
-pkill -f '__REMOTE__/main.py' >/dev/null 2>&1 || true
+timeout 3 killall python3 >/dev/null 2>&1 || true
+sleep 1
+timeout 3 killall -9 python3 >/dev/null 2>&1 || true
+killall launcher launcher_daemon >/dev/null 2>&1 || true
+sleep 1
 cd '__REMOTE__'
-export WELCOMEBOT_MQTT_HOST="${WELCOMEBOT_MQTT_HOST:-__MQTT_HOST__}"
+export PYTHONUNBUFFERED=1
+export WELCOMEBOT_CAM_STOP_LAUNCHER=1
 setsid nohup python3 main.py >> logs/app.log 2>&1 </dev/null &
 echo maixcam-started
 exit 0
 '@
-        $restart = $restart.Replace('__REMOTE__', $RemoteDir).Replace("`r", "")
-        # Prefer explicit MQTT host, then Pi host from .env, else USB gadget default.
-        $mqttHost = $env:WELCOMEBOT_MQTT_HOST
-        if (-not $mqttHost) { $mqttHost = $env:WELCOMEBOT_RPI_HOST }
-        if (-not $mqttHost) { $mqttHost = "192.168.4.1" }
-        $restart = $restart.Replace('__MQTT_HOST__', $mqttHost)
+        $restart = $restart.Replace('__REMOTE__', $restartDir).Replace("`r", "")
         $restartB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($restart))
         & ssh @sshArgs $sshTarget "echo $restartB64 | base64 -d | bash"
         if ($LASTEXITCODE -ne 0) {
             throw "ssh restart failed with exit $LASTEXITCODE"
         }
+    }
+    if (Test-Path -LiteralPath $mqttEnvLocal) {
+        Remove-Item -LiteralPath $mqttEnvLocal -Force -ErrorAction SilentlyContinue
     }
 }
 finally {
@@ -173,5 +201,5 @@ finally {
 }
 
 Write-Host "Deploy OK: $remoteTarget" -ForegroundColor Green
-Write-Host "SSH run: export WELCOMEBOT_MQTT_HOST=<pi-ip>; python3 $RemoteDir/main.py" -ForegroundColor Cyan
+Write-Host "SSH run: python3 $RemoteDir/main.py   # mqtt.env -> Pi Wi-Fi broker" -ForegroundColor Cyan
 Write-Host "Packaged app: use launcher, tap EXIT (top-right) to leave." -ForegroundColor Cyan

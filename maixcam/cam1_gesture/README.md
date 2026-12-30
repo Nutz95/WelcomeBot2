@@ -15,7 +15,7 @@ App MaixVision / `maixtool` : `main.py` = gestes + MJPEG + MQTT + bouton **EXIT*
 .\Deploy-MaixCam.ps1 -InstallApp -SkipRestart
 ```
 
-Sur device : `app_store_cli install /tmp/….zip` ou scan QR via `maixtool deploy` dans ce dossier.
+Sur device : `app_store_cli install /root/tmp/….zip` ou scan QR via `maixtool deploy` dans ce dossier.
 
 ## Lancer
 
@@ -49,7 +49,8 @@ python3 -c "from maix import camera; print('ok')"   # peut échouer
 SSH OK :
 ```bash
 cd /maixapp/apps/welcomebot
-export WELCOMEBOT_MQTT_HOST=192.168.4.1
+# mqtt.env (écrit au deploy) pointe vers l’IP Wi-Fi du Pi
+# export WELCOMEBOT_MQTT_HOST=<pi-wifi-ip>
 # optionnel: liberer l'ecran
 export WELCOMEBOT_CAM_STOP_LAUNCHER=1
 ./run_ssh.sh
