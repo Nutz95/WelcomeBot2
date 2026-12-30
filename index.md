@@ -18,9 +18,13 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `0_setup_rpi.ps1` | SSH key → Pi + install Mosquitto (`WELCOMEBOT_RPI_*`) |
 | `0_setup_maixcam2.ps1` | SSH key → MaixCAM 2 (`WELCOMEBOT_MAIXCAM2_*`, refuse cam1) |
 | `1_start_app.ps1` | Charge `.env` puis un overlay `.env.<profil>`, boot uvicorn |
+| `1_start_kiosk.ps1` | Charge `.env` et ouvre la fenêtre native pygame |
 | `scripts/common/Select-LlmProfile.ps1` | Menu des overlays `.env.*` présents |
 | `1_terminal2Rpi.ps1` | SSH Pi / remote cmd / `-Upload` script |
-| `2_deploy_to_rpi.ps1` | Deploy + fusion overlay LLM + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
+| `2_deploy_to_rpi.ps1` | Deploy + overlay LLM + start Pi **:8080** (`welcomebot` / `-kiosk` / `-stop`) |
+| `4_run_rpi_sh.ps1` | Upload un `.sh` local, convertit en LF, exécute sur le Pi |
+| `scripts/rpi/check_pi_power.sh` | Throttle / clocks / undervoltage du Pi |
+| `scripts/rpi/install_launchers.sh` | Launchers Pi + icônes portrait CW / CCW / paysage |
 | `run_tests.ps1` | Gate tests |
 | `3_package_and_deploy_maixcam.ps1` | Package + install launcher app `/maixapp/apps/welcomebot` |
 | `Deploy-MaixCam.ps1` | Zip+scp `cam1_gesture/` (`-InstallApp` = launcher) |
@@ -30,13 +34,21 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `scripts/common/Resolve-MaixCam2Ssh.ps1` | Hôtes SSH MaixCAM 2 (Wi-Fi / USB), refuse cam1 |
 | `scripts/common/Write-Step.ps1` | Logs d’étape |
 | `tools/maixcam2_pulsar2/` | Rebuild Docker Pulsar2 Qwen 1.5B/0.5B 4k + mesure KV |
+| `docs/maixcam2_qwen_bench.md` | Référence bench 0.5B / 1.5B sur MaixCAM2 |
 | `tools/simulate_student_journey.py` | Parcours visiteur simulé jusqu’au finish |
 
 ## Hôte `welcomebot/`
 
 | Module | Responsabilité |
 |--------|----------------|
-| `app_factory` | FastAPI factory + static mount |
+| `app_factory` | FastAPI factory + static mount + métriques MQTT mode web |
+| `kiosk_main` / `kiosk_async_loop` / `kiosk_session_pump` / `kiosk_loop` / `kiosk_painter` / `kiosk_paint_input` | Fenêtre native pygame ; MQTT, boot LLM et ticker au composition root, pump = snapshots |
+| `open_output_layout` / `wlr_output_layout` / `subprocess_wlr_randr` | Remet HDMI en landscape natif ; le kiosk tourne le cadre en GPU |
+| `open_frame_presenter` / `fallback_frame_presenter` / `sdl_frame_presenter` / `software_frame_presenter` | Présentation plein écran, rotation portrait GPU ou repli logiciel si l'ouverture GPU échoue |
+| `preview_mode` / `open_preview_source` / `mjpeg_preview_client` / `urllib_mjpeg_opener` / `preview_painter` / `wire_skeleton_painter` / `silhouette_painter` / `pose_bones` / `pose_point_mapper` / `chip_painter` / `timeout_painter` / `finish_painter` / `guide_badge_painter` / `wait_painter` / `wait_buddy_painter` | Flux MJPEG kiosk, squelette filaire ou silhouette, pastilles, timeout, plan de fin, badge guide, buddy d'attente |
+| `gesture_store` / `system_clock` / `mqtt_gesture_bridge` / `paho_mqtt_pose_client` | Dernière pose MQTT ; expire après 1,5 s sans nouveau sample |
+| `cam_stream_url` / `welcome_app_state` | URL MJPEG exigée seulement par le web et le kiosk caméra ; état FastAPI typé |
+| `host_metrics_*` | Probe CPU/RAM/GPU et publication `welcomebot/host/metrics` |
 | `routes_attract` | Page Idle / attract HTMX |
 | `map_pin` | Coords plan normalisées |
 | `stand_record` | Stand typé |
@@ -57,7 +69,8 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 
 | Path | Rôle |
 |------|------|
-| `cam1_gesture/main.py` | Entrypoint MaixVision — MJPEG + digit MQTT + 21 landmarks |
+| `cam1_gesture/main.py` | Entrypoint MaixVision — MJPEG + pose MQTT + 17 landmarks |
+| `cam1_gesture/mqtt_broker_settings.py` | Broker MQTT : env, `mqtt.env`, défaut USB |
 | `cam2_depth/` | Réservé MaixCam2 profondeur / YOLO |
 | `cam2_llm/` | Serveur HTTP OpenAI du pack Qwen 4k |
 | `README.md` | Layout + packaging MaixVision |
@@ -81,3 +94,10 @@ Commité avec `Agent.md` et `plans/` pour survivre aux changements de PC.
 | `tests/quality/test_guardrails.py` | SOLID fail-closed |
 | `tests/test_stands_loader.py` | Charge stands démo |
 | `tests/test_personas_loader.py` | Charge personas démo |
+| `tests/test_host_metrics.py` | Payload MQTT des métriques hôte |
+| `tests/test_display_layout.py` | Frames landscape / portrait_cw / portrait_ccw |
+| `tests/test_choice_hold.py` / `test_choice_geometry.py` | Hold et secteurs de la jauge native |
+| `tests/test_kiosk_loop.py` / `test_kiosk_painter.py` / `test_wait_overlay.py` / `test_finish_chrome.py` | Boucle native, chrome, voile d'attente, écran de fin |
+| `tests/test_preview_painter.py` / `test_mjpeg_preview_client.py` / `test_open_preview_source.py` | JPEG caméra, squelette filaire, reconnexion MJPEG |
+| `tests/test_hdmi_output_layout.py` / `test_fallback_frame_presenter.py` | HDMI landscape et repli présentateur |
+| `tests/test_paint_stamp.py` / `test_pose_mqtt_parser.py` / `test_gesture_store.py` / `test_mqtt_gesture_bridge.py` / `test_cam_stream_url.py` / `test_app_settings.py` / `test_kiosk_session_pump.py` / `test_welcome_state.py` | Stamp de paint, pose MQTT, expiration du store, pont MQTT, URL caméra, settings sans caméra, pump, état FastAPI |

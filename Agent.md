@@ -49,8 +49,10 @@ MaixCam2 (YOLO depth) reste une option ultérieure ; v1 gestures+stream = Cam1.
 | `0_setup_rpi.ps1` | SSH key → Pi (`WELCOMEBOT_RPI_*`) + install Mosquitto |
 | `0_setup_maixcam2.ps1` | SSH key → MaixCAM 2 (`WELCOMEBOT_MAIXCAM2_*`) |
 | `1_start_app.ps1` | Uvicorn local |
+| `1_start_kiosk.ps1` | Fenêtre native pygame |
 | `1_terminal2Rpi.ps1` | Shell SSH Pi (+ upload/exec) |
 | `2_deploy_to_rpi.ps1` | Deploy + kill + start Pi **:8080** (`welcomebot` / `-bg` / `-stop`) |
+| `4_run_rpi_sh.ps1` | Upload + exec d’un `.sh` sur le Pi |
 | `run_tests.ps1` | Gate tests |
 | `Deploy-MaixCam.ps1` | Zip+scp cam ; `-InstallApp` installe dans le launcher |
 | `Package-MaixCam.ps1` | Package Maix (`maixtool release`) sans IDE |
@@ -62,12 +64,16 @@ Aucune credential en dur : tout via `.env` / env process.
 
 - `WELCOMEBOT_RPI_HOST` / `WELCOMEBOT_RPI_USER` (ex. `nra`)
 - `WELCOMEBOT_MQTT_HOST` / port / topics gesture+presence
-- `WELCOMEBOT_CAM_HOST` / `WELCOMEBOT_CAM_BASE_URL` (IP USB vue depuis le Pi)
+- `WELCOMEBOT_CAM_HOST` / `WELCOMEBOT_CAM_BASE_URL` (IP caméra vue depuis le Pi ; Wi-Fi si USB débranché)
+- `WELCOMEBOT_CAM_WIFI_HOST` / `WELCOMEBOT_CAM_MQTT_HOST` (deploy caméra ; broker = IP Wi-Fi du Pi)
 - LLM : `WELCOMEBOT_LLM_*`
 
 ## Décisions produit
 
-- UI FastAPI + HTMX ; perso avatar+alias pairés ; gestes 1–4
+- UI FastAPI + HTMX en backup ; kiosk Pi = fenêtre pygame native
+- Orientation `landscape` / `portrait_cw` / `portrait_ccw`
+- Métriques hôte MQTT `welcomebot/host/metrics`
+- perso avatar+alias pairés ; gestes 1–4
 - Filtre CPU local → LLM borné aux candidats
 - **MQTT sur le Pi** : caméra publie inférences ; Pi consomme + LLM
 - Plan stands + `map_pin` ; seed `config/*.yaml`

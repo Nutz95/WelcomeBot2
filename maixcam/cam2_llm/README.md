@@ -18,3 +18,5 @@ Chat : `POST http://<maixcam2>:8001/v1/chat/completions`
 L’écran 640×480 affiche RAM, CMM, CPU, NPU, la phase, et le texte en cours de génération.
 
 Le pack courant plafonne le **prefill** à 768 tokens. Les prompts WelcomeBot complets ne tiennent pas : l’overlay `.env.maixcam2` pointe vers `config/prompts_maixcam2/`.
+
+Banc 0.5B / 1.5B 4k (charge, CMM, tok/s, extraits) : [`docs/maixcam2_qwen_bench.md`](../../docs/maixcam2_qwen_bench.md). Le 0.5B n’est pas utilisable pour le salon.
