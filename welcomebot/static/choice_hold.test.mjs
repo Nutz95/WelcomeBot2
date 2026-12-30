@@ -23,9 +23,7 @@ test("rest does not lock, and five seconds without an arm restarts", () => {
   const left = hold.note(0, 3100);
   assert.equal(left.progress, 0);
   assert.equal(left.lockedZone, 1);
-  assert.equal(left.restarted, false);
   const restart = hold.note(0, 8100);
-  assert.equal(restart.restarted, true);
   assert.equal(restart.lockedZone, 0);
-  assert.equal(hold.note(0, 8200).restarted, false);
+  assert.equal(hold.note(0, 8200).lockedZone, 0);
 });

@@ -1,1 +1,1 @@
-"""WelcomeBot host application (FastAPI + HTMX)."""
+"""WelcomeBot host application (web backup + native pygame kiosk)."""

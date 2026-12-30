@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from welcomebot.flow_loader import load_flow
+from welcomebot.preview_mode import PreviewMode
 from welcomebot.llm_runtime_env import apply_runtime_env
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.repo_paths import config_path
@@ -19,6 +20,7 @@ def test_shipped_flow_reserves_the_last_slot() -> None:
     assert flow.reset_choice_label == "On recommence"
     assert "pédales" in flow.error_title
     assert len(flow.thinking_hints) >= 10
+    assert flow.preview_mode == PreviewMode.camera
     assert flow.finish_read_sec >= 0
     assert flow.thinking_min_sec >= 0
     assert flow.setup_retry_sec > 0

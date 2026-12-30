@@ -2,7 +2,7 @@
 # WELCOMEBOT_IDLE_TIMEOUT_SEC in .env overrides session_idle_sec when it is set.
 
 # preview_mode: silhouette draws a person from the pose. camera shows the MJPEG and the wire skeleton.
-preview_mode: silhouette
+preview_mode: camera
 
 choice_slots: 4
 guides_offered: 3

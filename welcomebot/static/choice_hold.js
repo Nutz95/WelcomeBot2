@@ -39,18 +39,15 @@ export class ChoiceHold {
       this._idleSince = nowMs;
     }
     const idleFor = nowMs - this._idleSince;
-    let restarted = false;
     if (idleFor >= this._idleMs && this._lockedZone !== 0) {
       this._lockedZone = 0;
       this._idleSince = nowMs;
-      restarted = true;
     }
     return {
       progress: 0,
       holdingZone: 0,
       lockedZone: this._lockedZone,
       justLocked: false,
-      restarted,
     };
   }
 
@@ -76,7 +73,6 @@ export class ChoiceHold {
       holdingZone: zone,
       lockedZone: this._lockedZone,
       justLocked,
-      restarted: false,
     };
   }
 }

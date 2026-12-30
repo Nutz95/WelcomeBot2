@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from welcomebot.preview_mode import PreviewMode
+
 
 @dataclass(frozen=True)
 class FlowSettings:
@@ -14,7 +16,7 @@ class FlowSettings:
     finish_read_sec: float
     thinking_min_sec: float
     session_poll_ms: int
-    preview_mode: str
+    preview_mode: PreviewMode
     reset_choice_id: str
     reset_choice_label: str
     retry_choice_id: str

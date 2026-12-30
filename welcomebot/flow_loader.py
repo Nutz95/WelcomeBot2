@@ -7,6 +7,7 @@ import os
 import yaml
 
 from welcomebot.flow_settings import FlowSettings
+from welcomebot.preview_mode import PreviewMode
 from welcomebot.yaml_fields import YamlMap, yaml_float, yaml_int, yaml_str, yaml_str_list
 
 
@@ -69,11 +70,13 @@ def load_flow(path: Path) -> FlowSettings:
     )
 
 
-def _preview_mode(item: YamlMap) -> str:
+def _preview_mode(item: YamlMap) -> PreviewMode:
     mode = yaml_str(item, "preview_mode")
-    if mode not in {"silhouette", "camera"}:
-        raise ValueError("preview_mode must be silhouette or camera")
-    return mode
+    if mode == PreviewMode.silhouette.value:
+        return PreviewMode.silhouette
+    if mode == PreviewMode.camera.value:
+        return PreviewMode.camera
+    raise ValueError("preview_mode must be silhouette or camera")
 
 
 def _non_negative_seconds(item: YamlMap, key: str) -> float:
