@@ -5,17 +5,9 @@ from fastapi.responses import JSONResponse
 
 from welcomebot.gesture_api_payload import GestureApiPayload
 from welcomebot.gesture_snapshot import GestureSnapshot
-from welcomebot.gesture_store import GestureStore
+from welcomebot.welcome_state import welcome_state
 
 router = APIRouter()
-
-
-def get_gesture_store(request: Request) -> GestureStore:
-    """Resolve the process-wide pose store from app state."""
-    store = request.app.state.gesture_store
-    if not isinstance(store, GestureStore):
-        raise RuntimeError("gesture_store missing on app.state")
-    return store
 
 
 @router.get("/api/gesture")
@@ -24,7 +16,7 @@ async def gesture_json(
     since_frame: int = Query(default=0),
 ) -> JSONResponse:
     """Return pose fields; omit landmarks when the frame id is unchanged."""
-    latest = get_gesture_store(request).latest()
+    latest = welcome_state(request).gesture_store.latest()
     if latest is None:
         empty: GestureApiPayload = {
             "kind": "",

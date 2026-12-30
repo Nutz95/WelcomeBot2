@@ -11,12 +11,14 @@ class AppSettings:
     mqtt_host: str
     mqtt_port: int
     mqtt_topic_gesture: str
-    cam_stream_url: str
+    mqtt_topic_metrics: str
+    metrics_period_ms: int
     display_orientation: str
     choice_hold_sec: float
     choice_idle_sec: float
     ui_profile: str
     ui_poll_ms: int
+    kiosk_fullscreen: bool
 
     @staticmethod
     def from_env() -> "AppSettings":
@@ -27,8 +29,11 @@ class AppSettings:
             "WELCOMEBOT_MQTT_TOPIC_GESTURE",
             "welcomebot/cam/gesture",
         )
-        cam_base = os.environ.get("WELCOMEBOT_CAM_BASE_URL", "http://192.168.4.3:8000")
-        stream_path = os.environ.get("WELCOMEBOT_CAM_MJPEG_PATH", "/stream")
+        metrics_topic = os.environ.get(
+            "WELCOMEBOT_MQTT_TOPIC_METRICS",
+            "welcomebot/host/metrics",
+        )
+        metrics_period_ms = int(os.environ.get("WELCOMEBOT_METRICS_PERIOD_MS", "1000"))
         orientation = os.environ.get("WELCOMEBOT_DISPLAY_ORIENTATION", "portrait")
         hold_sec = float(os.environ.get("WELCOMEBOT_CHOICE_HOLD_SEC", "5"))
         idle_sec = float(os.environ.get("WELCOMEBOT_CHOICE_IDLE_SEC", "5"))
@@ -37,14 +42,18 @@ class AppSettings:
             profile = "desktop"
         poll_default = "250" if profile == "kiosk" else "200"
         poll_ms = int(os.environ.get("WELCOMEBOT_UI_POLL_MS", poll_default))
+        fullscreen_raw = os.environ.get("WELCOMEBOT_KIOSK_FULLSCREEN", "").strip()
+        kiosk_fullscreen = fullscreen_raw == "1" or (fullscreen_raw == "" and os.name != "nt")
         return AppSettings(
             mqtt_host=mqtt_host,
             mqtt_port=mqtt_port,
             mqtt_topic_gesture=topic,
-            cam_stream_url=f"{cam_base.rstrip('/')}{stream_path}",
+            mqtt_topic_metrics=metrics_topic,
+            metrics_period_ms=max(200, metrics_period_ms),
             display_orientation=orientation,
             choice_hold_sec=hold_sec,
             choice_idle_sec=idle_sec,
             ui_profile=profile,
             ui_poll_ms=max(50, poll_ms),
+            kiosk_fullscreen=kiosk_fullscreen,
         )

@@ -39,11 +39,11 @@ async def _boot_after_two_misses() -> None:
     )
     task = asyncio.create_task(boot_kiosk(client, profiler, dialogue, flow.setup_retry_sec))
     await _wait_for_phase(dialogue, "preparing", "Nouvelle tentative")
-    waiting = json.loads(await dialogue.snapshot_json())
+    waiting = json.loads((await dialogue.snapshot()).to_json())
     assert waiting["phase"] == "preparing"
     assert waiting["hints"] == [flow.setup_retry_hint]
     await asyncio.wait_for(task, timeout=2)
-    opened = json.loads(await dialogue.snapshot_json())
+    opened = json.loads((await dialogue.snapshot()).to_json())
     assert opened["phase"] == "guide"
     assert client.load_calls == 3
     assert len(client.calls) == 1
@@ -58,7 +58,7 @@ async def _boot_stops_on_bad_strategy() -> None:
         boot_kiosk(client, profiler, dialogue, flow.setup_retry_sec),
         timeout=2,
     )
-    stopped = json.loads(await dialogue.snapshot_json())
+    stopped = json.loads((await dialogue.snapshot()).to_json())
     assert stopped["phase"] == "preparing"
     assert stopped["hints"] == [flow.setup_error_hint]
     assert client.load_calls == 1
@@ -91,7 +91,7 @@ def _boot_parts(
 async def _wait_for_phase(dialogue: KioskDialogue, phase: str, hint_part: str) -> None:
     deadline = time.monotonic() + 1.5
     while time.monotonic() < deadline:
-        shown = json.loads(await dialogue.snapshot_json())
+        shown = json.loads((await dialogue.snapshot()).to_json())
         hints = shown["hints"]
         if shown["phase"] == phase and hints and hint_part in hints[0]:
             return

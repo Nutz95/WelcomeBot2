@@ -92,14 +92,14 @@ class KioskDialogue:
         async with self._lock:
             self._session.note_activity(time.monotonic())
 
-    async def snapshot_json(self) -> str:
+    async def snapshot(self) -> SessionSnapshot:
         """Tick timeouts and return the current screen."""
         async with self._lock:
             now = time.monotonic()
             self._session.tick(now)
-            return self._compose(now).to_json()
+            return self._compose(now)
 
-    async def choose_json(self, zone: int) -> str:
+    async def choose(self, zone: int) -> SessionSnapshot:
         """Apply a locked zone. Model work continues after the response."""
         async with self._lock:
             now = time.monotonic()
@@ -111,7 +111,7 @@ class KioskDialogue:
                 generation = self._session.generation()
                 turn = self._session.turn_view()
                 self._task = asyncio.create_task(self._complete(generation, turn))
-            return self._compose(now).to_json()
+            return self._compose(now)
 
     async def wait_for_model(self) -> None:
         """Wait until the in-flight model call has been applied or dropped."""

@@ -41,11 +41,11 @@ async def _ask_one_question() -> None:
         '{"id":"route","label":"La route"}'
         '],"stand_indexes":[]}'
     ])
-    waiting = json.loads(await dialogue.choose_json(1))
+    waiting = json.loads((await dialogue.choose(1)).to_json())
     assert waiting["phase"] == "thinking"
     assert waiting["lamp"] == "busy"
     await dialogue.wait_for_model()
-    shown = json.loads(await dialogue.snapshot_json())
+    shown = json.loads((await dialogue.snapshot()).to_json())
     assert shown["phase"] == "ask"
     assert shown["title"] == "Tu aimes quoi ?"
     assert shown["choices"][-1]["label"] == flow.reset_choice_label
@@ -57,9 +57,9 @@ async def _finish_with_pins() -> None:
     dialogue, flow, _client = _dialogue([
         '{"kind":"finish","prompt":"Va voir la cuisine.","choices":[],"stand_indexes":[0]}'
     ])
-    await dialogue.choose_json(1)
+    await dialogue.choose(1)
     await dialogue.wait_for_model()
-    shown = json.loads(await dialogue.snapshot_json())
+    shown = json.loads((await dialogue.snapshot()).to_json())
     stands = load_stands(config_path("stands.yaml"))
     assert shown["phase"] == "finish"
     assert shown["advice"] == "Va voir la cuisine."
@@ -86,9 +86,9 @@ async def _rewrite_banned_word() -> None:
         '],"stand_indexes":[]}'
     )
     dialogue, _flow, client = _dialogue([dirty, clean])
-    await dialogue.choose_json(1)
+    await dialogue.choose(1)
     await dialogue.wait_for_model()
-    shown = json.loads(await dialogue.snapshot_json())
+    shown = json.loads((await dialogue.snapshot()).to_json())
     assert shown["phase"] == "ask"
     assert shown["title"] == "Tu explores des mondes ?"
     assert len(client.calls) == 2
@@ -107,11 +107,11 @@ async def _hold_thinking_for_minimum() -> None:
         thinking_min_sec=0.25,
     )
     started = time.monotonic()
-    waiting = json.loads(await dialogue.choose_json(1))
+    waiting = json.loads((await dialogue.choose(1)).to_json())
     assert waiting["phase"] == "thinking"
     await dialogue.wait_for_model()
     assert time.monotonic() - started >= 0.25
-    shown = json.loads(await dialogue.snapshot_json())
+    shown = json.loads((await dialogue.snapshot()).to_json())
     assert shown["phase"] == "ask"
 
 

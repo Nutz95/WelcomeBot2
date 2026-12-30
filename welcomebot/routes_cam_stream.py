@@ -1,23 +1,16 @@
-"""Same-origin MJPEG proxy. Runtime path is USB, not Wi-Fi."""
+"""Same-origin MJPEG proxy. Upstream URL comes from the wired camera host."""
 
 from __future__ import annotations
 
-import os
+from collections.abc import AsyncIterator
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from welcomebot.welcome_state import welcome_state
+
 router = APIRouter()
-
-
-def cam_stream_upstream() -> str:
-    """MJPEG URL on the USB gadget (Pi reaches the camera at 192.168.4.3)."""
-    path = os.environ.get("WELCOMEBOT_CAM_MJPEG_PATH", "/stream")
-    if not path.startswith("/"):
-        path = f"/{path}"
-    base = os.environ.get("WELCOMEBOT_CAM_BASE_URL", "http://192.168.4.3:8000").rstrip("/")
-    return f"{base}{path}"
 
 
 class CamStreamBody:
@@ -39,12 +32,12 @@ class CamStreamBody:
             await self._client.aclose()
             raise HTTPException(
                 status_code=502,
-                detail=f"USB camera stream unreachable: {self._upstream} ({error})",
+                detail=f"Camera stream unreachable: {self._upstream} ({error})",
             ) from error
         self._response = response
         return response.headers.get("content-type", "multipart/x-mixed-replace")
 
-    async def iter_bytes(self):
+    async def iter_bytes(self) -> AsyncIterator[bytes]:
         """Yield upstream chunks, then close the client."""
         response = self._response
         try:
@@ -59,8 +52,8 @@ class CamStreamBody:
 
 
 @router.get("/cam/stream")
-async def cam_stream() -> StreamingResponse:
-    """Relay the MaixCam USB MJPEG stream through this host."""
-    body = CamStreamBody(cam_stream_upstream())
+async def cam_stream(request: Request) -> StreamingResponse:
+    """Relay the MaixCam MJPEG stream through this host."""
+    body = CamStreamBody(welcome_state(request).cam_stream_url)
     media = await body.open()
     return StreamingResponse(body.iter_bytes(), media_type=media)
