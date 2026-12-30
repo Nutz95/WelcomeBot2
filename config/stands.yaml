@@ -1,7 +1,6 @@
 # Demo seed for forum-des-métiers simulation. Replace with real stands later.
 floorplan:
-  image: assets/floorplan-demo.png
-  note: Placeholder image path; pin coords are normalized 0..1.
+  note: Pin coords are normalized 0..1 on the packaged static floorplan.
 
 stands:
   - id: cuisine

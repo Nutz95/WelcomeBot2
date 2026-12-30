@@ -2,9 +2,11 @@
 
 import pygame
 
-from welcomebot.display_palette import ACCENT, DOCK, INK, MAP, MUTED, ZONE_COLORS
+from welcomebot.display_palette import ACCENT, DOCK, INK, MUTED, ZONE_COLORS
 from welcomebot.kiosk_fonts import KioskFonts
 from welcomebot import pygame_ink
+from welcomebot.repo_paths import floorplan_path
+from welcomebot.scaled_surface import ScaledSurface
 from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
 from welcomebot.session_snapshot import SessionSnapshot
@@ -14,7 +16,6 @@ _FINISH_INSET = 10
 _FINISH_RADIUS = 10
 _MAP_MIN_HEIGHT = 40
 _MAP_PIN_RADIUS = 7
-_MAP_RADIUS = 8
 _LINE_GAP = 2
 _CAPTION_GAP = 6
 _CAPTION_AFTER = 10
@@ -30,6 +31,7 @@ class FinishPainter:
 
     def __init__(self, fonts: KioskFonts) -> None:
         self._fonts = fonts
+        self._plan = ScaledSurface(floorplan_path())
 
     def draw(
         self,
@@ -55,7 +57,8 @@ class FinishPainter:
             max(1, rect.width - _FINISH_INSET * 2),
             max(_MAP_MIN_HEIGHT, rect.y + rect.height - y - _MAP_BOTTOM_GAP),
         )
-        pygame_ink.fill_rect(surface, map_rect, MAP, _MAP_RADIUS)
+        plan = self._plan.scaled(map_rect.width, map_rect.height)
+        pygame_ink.blit(surface, plan, ScreenPoint(map_rect.x, map_rect.y))
         self._pins(surface, map_rect, snapshot)
 
     def _pins(

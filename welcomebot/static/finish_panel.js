@@ -80,14 +80,9 @@ export class FinishPanel {
 
 function _mapSvg(pins, view) {
   const marks = pins.map((pin, order) => _pinSvg(pin, order, view)).join("");
-  const midX = view.width / 2;
-  const midY = view.height / 2;
   return [
     `<svg viewBox="0 0 ${view.width.toFixed(1)} ${view.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan du salon">`,
-    `<rect x="1" y="1" width="${(view.width - 2).toFixed(1)}" height="${view.height - 2}" rx="3" class="floorplan-hall" />`,
-    `<line x1="8" y1="${midY.toFixed(1)}" x2="${(view.width - 8).toFixed(1)}" y2="${midY.toFixed(1)}" class="floorplan-aisle" />`,
-    `<line x1="${midX.toFixed(1)}" y1="6" x2="${midX.toFixed(1)}" y2="${(view.height - 6).toFixed(1)}" class="floorplan-aisle" />`,
-    `<rect x="${(midX - 8).toFixed(1)}" y="${view.height - 6}" width="16" height="5" class="floorplan-entry" />`,
+    `<image href="/static/floorplan-demo.png" x="0" y="0" width="${view.width.toFixed(1)}" height="${view.height}" preserveAspectRatio="none" />`,
     marks,
     "</svg>",
   ].join("");

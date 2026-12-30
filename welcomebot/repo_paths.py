@@ -19,6 +19,11 @@ def guides_dir() -> Path:
     return config_path("guides")
 
 
+def floorplan_path() -> Path:
+    """Return the demo salon floorplan image used on the finish screen."""
+    return repo_root() / "welcomebot" / "static" / "floorplan-demo.png"
+
+
 def prompts_dir() -> Path:
     """Prompt folder. WELCOMEBOT_PROMPTS_DIR can point at a compact camera set."""
     raw = os.environ.get("WELCOMEBOT_PROMPTS_DIR", "").strip()
