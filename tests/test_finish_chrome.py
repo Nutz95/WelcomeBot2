@@ -27,6 +27,7 @@ from welcomebot.llm_lamp import LlmLamp
 from welcomebot.offered_choice import OfferedChoice
 from welcomebot.paint_stamp import build_paint_stamp
 from welcomebot.preview_mode import PreviewMode
+from tests.fakes.fake_guide_motion_catalog import FakeGuideMotionCatalog
 from welcomebot.silhouette_painter import SilhouettePainter
 from welcomebot.preview_sample import PreviewSample
 from welcomebot.session_phase import SessionPhase
@@ -117,6 +118,7 @@ def test_finish_ready_hint_replaces_the_reading_hint() -> None:
         FakeAvatarStore(),
         PreviewMode.silhouette,
         SilhouettePainter(),
+        FakeGuideMotionCatalog(),
     )
     surface = pygame.Surface((1280, 720))
     live.draw(surface, _paint(layout, reading))
@@ -126,6 +128,7 @@ def test_finish_ready_hint_replaces_the_reading_hint() -> None:
         FakeAvatarStore(),
         PreviewMode.silhouette,
         SilhouettePainter(),
+        FakeGuideMotionCatalog(),
     )
     expected = pygame.Surface((1280, 720))
     fresh.draw(expected, _paint(layout, ready))
@@ -160,6 +163,7 @@ def test_loop_presents_finish_ready_when_revision_stays() -> None:
         presenter,
         PreviewMode.silhouette,
         SilhouettePainter(),
+        FakeGuideMotionCatalog(),
     )
     frame = _frame()
     loop.tick(frame)

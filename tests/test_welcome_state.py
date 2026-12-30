@@ -46,6 +46,8 @@ def _wired_state() -> WelcomeAppState:
         kiosk=FakeKioskDialogue(fake_guide_snapshot()),
         flow=load_flow(config_path("flow.yaml")),
         cam_stream_url="http://cam.example:8000/stream",
+        stand_count=4,
+        persona_count=3,
     )
 
 

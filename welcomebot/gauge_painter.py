@@ -11,8 +11,22 @@ from welcomebot.choice_geometry import (
 )
 from welcomebot.display_palette import DOCK, GAUGE_HUB, GAUGE_RIM, NEEDLE, REST, WHITE, ZONE_COLORS
 from welcomebot.kiosk_fonts import KioskFonts
+from welcomebot import pygame_ink
+from welcomebot.rgb_color import RgbColor
 from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
+
+_DOCK_RADIUS = 8
+_PIVOT_RATIO = 0.86
+_RADIUS_INSET = 8
+_RADIUS_MIN = 24
+_HUB_RADIUS = 10
+_NEEDLE_ALONG = 12
+_NEEDLE_SIDE = 10
+_LABEL_LIFT = 28
+_RIM_STEP_DEG = 6
+_ACTIVE_RIM_WIDTH = 4
+_HUB_STROKE = 2
 
 
 class GaugePainter:
@@ -30,17 +44,12 @@ class GaugePainter:
         active_zone: int,
     ) -> None:
         """Fill the dock gauge for the current chip count."""
-        pygame.draw.rect(
-            surface,
-            DOCK,
-            (rect.x, rect.y, rect.width, rect.height),
-            border_radius=8,
-        )
+        pygame_ink.fill_rect(surface, rect, DOCK, _DOCK_RADIUS)
         if count < 2:
             return
-        pivot_x = rect.x + int(rect.width * 0.86)
+        pivot_x = rect.x + int(rect.width * _PIVOT_RATIO)
         pivot_y = rect.y + rect.height // 2
-        radius = max(24, min(rect.width, rect.height) // 2 - 8)
+        radius = max(_RADIUS_MIN, min(rect.width, rect.height) // 2 - _RADIUS_INSET)
         self._wedge(surface, pivot_x, pivot_y, radius, -HORIZON_LIMIT_DEG, -VALID_HALF_DEG, REST)
         self._wedge(surface, pivot_x, pivot_y, radius, VALID_HALF_DEG, HORIZON_LIMIT_DEG, REST)
         for zone in range(1, count + 1):
@@ -48,19 +57,23 @@ class GaugePainter:
             color = ZONE_COLORS.get(zone, REST)
             self._wedge(surface, pivot_x, pivot_y, radius, edges.end, edges.start, color)
             if zone == active_zone:
-                pygame.draw.polygon(
+                pygame_ink.polygon(
                     surface,
+                    self._rim(pivot_x, pivot_y, radius, edges.end, edges.start),
                     WHITE,
-                    self._xy(self._rim(pivot_x, pivot_y, radius, edges.end, edges.start)),
-                    4,
+                    _ACTIVE_RIM_WIDTH,
                 )
         self._needle(surface, pivot_x, pivot_y, radius, angle_deg)
-        pygame.draw.circle(surface, GAUGE_HUB, (pivot_x, pivot_y), 10)
-        pygame.draw.circle(surface, NEEDLE, (pivot_x, pivot_y), 10, 2)
+        hub = ScreenPoint(pivot_x, pivot_y)
+        pygame_ink.circle(surface, hub, _HUB_RADIUS, GAUGE_HUB)
+        pygame_ink.circle(surface, hub, _HUB_RADIUS, NEEDLE, _HUB_STROKE)
         if active_zone > 0:
-            label = str(active_zone)
-            text = self._fonts.chip.render(label, True, WHITE)
-            surface.blit(text, (pivot_x - text.get_width() // 2, pivot_y - 28))
+            text = pygame_ink.render(self._fonts.chip, str(active_zone), WHITE)
+            pygame_ink.blit(
+                surface,
+                text,
+                ScreenPoint(pivot_x - text.get_width() // 2, pivot_y - _LABEL_LIFT),
+            )
 
     def _wedge(
         self,
@@ -70,11 +83,11 @@ class GaugePainter:
         radius: int,
         from_deg: float,
         to_deg: float,
-        color: tuple[int, int, int],
+        color: RgbColor,
     ) -> None:
         points = self._rim(cx, cy, radius, from_deg, to_deg)
-        pygame.draw.polygon(surface, color, self._xy(points))
-        pygame.draw.polygon(surface, GAUGE_RIM, self._xy(points), 2)
+        pygame_ink.polygon(surface, points, color)
+        pygame_ink.polygon(surface, points, GAUGE_RIM, _HUB_STROKE)
 
     def _rim(
         self,
@@ -84,15 +97,12 @@ class GaugePainter:
         from_deg: float,
         to_deg: float,
     ) -> list[ScreenPoint]:
-        steps = max(2, int(abs(to_deg - from_deg) / 6))
+        steps = max(2, int(abs(to_deg - from_deg) / _RIM_STEP_DEG))
         points = [ScreenPoint(cx, cy)]
         for step in range(steps + 1):
             deg = from_deg + ((to_deg - from_deg) * step) / steps
             points.append(self._point(cx, cy, radius, deg))
         return points
-
-    def _xy(self, points: list[ScreenPoint]) -> list[tuple[int, int]]:
-        return [(point.x, point.y) for point in points]
 
     def _needle(
         self,
@@ -102,14 +112,10 @@ class GaugePainter:
         radius: int,
         angle_deg: float,
     ) -> None:
-        tip = self._point(cx, cy, int(radius * 0.86), angle_deg)
-        left = self._offset(cx, cy, angle_deg, 12, 10)
-        right = self._offset(cx, cy, angle_deg, 12, -10)
-        pygame.draw.polygon(
-            surface,
-            NEEDLE,
-            [(tip.x, tip.y), (left.x, left.y), (right.x, right.y)],
-        )
+        tip = self._point(cx, cy, int(radius * _PIVOT_RATIO), angle_deg)
+        left = self._offset(cx, cy, angle_deg, _NEEDLE_ALONG, _NEEDLE_SIDE)
+        right = self._offset(cx, cy, angle_deg, _NEEDLE_ALONG, -_NEEDLE_SIDE)
+        pygame_ink.polygon(surface, [tip, left, right], NEEDLE)
 
     def _point(self, cx: int, cy: int, radius: int, angle_deg: float) -> ScreenPoint:
         rad = math.radians(angle_deg)

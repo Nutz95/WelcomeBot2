@@ -4,21 +4,15 @@ Token budgets stay high enough that low reasoning still leaves room for the JSON
 """
 
 from pathlib import Path
-from typing import cast
-
-import yaml
 
 from welcomebot.llm_runtime_expectations import LlmRuntimeExpectations
 from welcomebot.reasoning_effort import checked_effort
-from welcomebot.yaml_fields import YamlMap, yaml_float, yaml_int, yaml_str
+from welcomebot.yaml_fields import YamlMap, yaml_float, yaml_int, yaml_read_map, yaml_str
 
 
 def load_llm_runtime(path: Path) -> LlmRuntimeExpectations:
     """Load config/llm/runtime.yaml. Efforts must be values the backends accept."""
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        raise ValueError(f"llm runtime config must be a mapping: {path}")
-    item = cast(YamlMap, raw)
+    item = yaml_read_map(path)
     context_tokens = yaml_int(item, "context_tokens")
     if context_tokens < 1024:
         raise ValueError("context_tokens is too small")

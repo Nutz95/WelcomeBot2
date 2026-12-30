@@ -13,10 +13,10 @@ from welcomebot.llm_runtime_env import apply_runtime_env
 from welcomebot.llm_runtime_loader import load_llm_runtime
 from welcomebot.llm_settings import LlmSettings
 from welcomebot.llm_stack_factory import open_llm_stack
-from welcomebot.personas_loader import load_personas
+from welcomebot.guides_loader import load_guides
 from welcomebot.prompt_book import PromptBook
 from welcomebot.prompt_profile import load_prompt_profile
-from welcomebot.repo_paths import config_path, prompts_dir
+from welcomebot.repo_paths import config_path, guides_dir, prompts_dir
 from welcomebot.stand_catalog_text import stands_by_index, stands_for_prompt
 from welcomebot.step_json_parser import check_schema_contract
 from welcomebot.stand_profiler import StandProfiler
@@ -29,10 +29,12 @@ def open_kiosk() -> KioskResources:
     runtime = apply_runtime_env(load_llm_runtime(config_path("llm/runtime.yaml")))
     llm = LlmSettings.from_env()
     stands = load_stands(config_path("stands.yaml"))
-    personas = load_personas(config_path("personas.yaml"))
+    loaded = load_guides(guides_dir())
+    personas = loaded.personas
+    motions = loaded.motions
     prompts = PromptBook(prompts_dir())
     schema_text = config_path("llm/response_schema.json").read_text(encoding="utf-8")
-    check_schema_contract(schema_text, max_choices=flow.choice_slots - 1)
+    check_schema_contract(schema_text, max_choices=flow.choices.slots - 1)
     probe_schema = config_path("llm/probe_schema.json").read_text(encoding="utf-8")
     profile_schema = config_path("llm/profile_schema.json").read_text(encoding="utf-8")
     stack = open_llm_stack(
@@ -71,4 +73,7 @@ def open_kiosk() -> KioskResources:
         client=stack.client,
         profiler=profiler,
         flow=flow,
+        motions=motions,
+        stand_count=len(stands),
+        persona_count=len(personas),
     )

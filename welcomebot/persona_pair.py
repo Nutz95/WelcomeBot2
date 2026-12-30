@@ -12,3 +12,4 @@ class PersonaPair:
     avatar_label: str
     avatar_asset: str
     voice: str
+    motion: str

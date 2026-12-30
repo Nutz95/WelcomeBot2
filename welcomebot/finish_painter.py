@@ -4,9 +4,25 @@ import pygame
 
 from welcomebot.display_palette import ACCENT, DOCK, INK, MAP, MUTED, ZONE_COLORS
 from welcomebot.kiosk_fonts import KioskFonts
+from welcomebot import pygame_ink
+from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.wrap_text import wrap_text
+
+_FINISH_INSET = 10
+_FINISH_RADIUS = 10
+_MAP_MIN_HEIGHT = 40
+_MAP_PIN_RADIUS = 7
+_MAP_RADIUS = 8
+_LINE_GAP = 2
+_CAPTION_GAP = 6
+_CAPTION_AFTER = 10
+_MAP_TOP_GAP = 4
+_MAP_BOTTOM_GAP = 14
+_PIN_LABEL_DX = 10
+_PIN_LABEL_DY = 8
+_ZONE_CYCLE = 4
 
 
 class FinishPainter:
@@ -22,34 +38,24 @@ class FinishPainter:
         snapshot: SessionSnapshot,
     ) -> None:
         """Fill the finish slot with wrapped advice and the salon map."""
-        pygame.draw.rect(
-            surface,
-            DOCK,
-            (rect.x, rect.y, rect.width, rect.height),
-            border_radius=10,
-        )
-        y = rect.y + 10
-        for line in wrap_text(self._fonts.body, snapshot.view.advice, rect.width - 20):
-            rendered = self._fonts.body.render(line, True, INK)
-            surface.blit(rendered, (rect.x + 10, y))
-            y += rendered.get_height() + 2
+        pygame_ink.fill_rect(surface, rect, DOCK, _FINISH_RADIUS)
+        y = rect.y + _FINISH_INSET
+        for line in wrap_text(self._fonts.body, snapshot.view.advice, rect.width - _FINISH_INSET * 2):
+            rendered = pygame_ink.render(self._fonts.body, line, INK)
+            pygame_ink.blit(surface, rendered, ScreenPoint(rect.x + _FINISH_INSET, y))
+            y += rendered.get_height() + _LINE_GAP
         label = snapshot.finish_map_label
         if label:
-            caption = self._fonts.small.render(label.upper(), True, MUTED)
-            surface.blit(caption, (rect.x + 10, y + 6))
-            y += caption.get_height() + 10
+            caption = pygame_ink.render(self._fonts.small, label.upper(), MUTED)
+            pygame_ink.blit(surface, caption, ScreenPoint(rect.x + _FINISH_INSET, y + _CAPTION_GAP))
+            y += caption.get_height() + _CAPTION_AFTER
         map_rect = ScreenRect(
-            rect.x + 10,
-            y + 4,
-            max(1, rect.width - 20),
-            max(40, rect.y + rect.height - y - 14),
+            rect.x + _FINISH_INSET,
+            y + _MAP_TOP_GAP,
+            max(1, rect.width - _FINISH_INSET * 2),
+            max(_MAP_MIN_HEIGHT, rect.y + rect.height - y - _MAP_BOTTOM_GAP),
         )
-        pygame.draw.rect(
-            surface,
-            MAP,
-            (map_rect.x, map_rect.y, map_rect.width, map_rect.height),
-            border_radius=8,
-        )
+        pygame_ink.fill_rect(surface, map_rect, MAP, _MAP_RADIUS)
         self._pins(surface, map_rect, snapshot)
 
     def _pins(
@@ -59,9 +65,15 @@ class FinishPainter:
         snapshot: SessionSnapshot,
     ) -> None:
         for index, pin in enumerate(snapshot.stand_pins):
-            px = map_rect.x + int(pin.x * map_rect.width)
-            py = map_rect.y + int(pin.y * map_rect.height)
-            color = ZONE_COLORS.get((index % 4) + 1, ACCENT)
-            pygame.draw.circle(surface, color, (px, py), 7)
-            label = self._fonts.small.render(pin.title, True, INK)
-            surface.blit(label, (px + 10, py - 8))
+            point = ScreenPoint(
+                map_rect.x + int(pin.x * map_rect.width),
+                map_rect.y + int(pin.y * map_rect.height),
+            )
+            color = ZONE_COLORS.get((index % _ZONE_CYCLE) + 1, ACCENT)
+            pygame_ink.circle(surface, point, _MAP_PIN_RADIUS, color)
+            label = pygame_ink.render(self._fonts.small, pin.title, INK)
+            pygame_ink.blit(
+                surface,
+                label,
+                ScreenPoint(point.x + _PIN_LABEL_DX, point.y - _PIN_LABEL_DY),
+            )

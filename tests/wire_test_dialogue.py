@@ -19,9 +19,9 @@ from welcomebot.stand_catalog_text import stands_by_index, stands_for_prompt
 from welcomebot.stands_loader import load_stands
 
 TEST_PERSONAS = [
-    PersonaPair(id="a", alias="Guide A", avatar_label="A", avatar_asset="a.svg", voice="voix a"),
-    PersonaPair(id="b", alias="Guide B", avatar_label="B", avatar_asset="b.svg", voice="voix b"),
-    PersonaPair(id="c", alias="Guide C", avatar_label="C", avatar_asset="c.svg", voice="voix c"),
+    PersonaPair(id="a", alias="Guide A", avatar_label="A", avatar_asset="a.svg", voice="voix a", motion="a"),
+    PersonaPair(id="b", alias="Guide B", avatar_label="B", avatar_asset="b.svg", voice="voix b", motion="b"),
+    PersonaPair(id="c", alias="Guide C", avatar_label="C", avatar_asset="c.svg", voice="voix c", motion="c"),
 ]
 
 

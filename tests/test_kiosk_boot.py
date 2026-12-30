@@ -37,11 +37,11 @@ async def _boot_after_two_misses() -> None:
             LlmHealthSnapshot(lamp=LlmLamp.off, server_up=False, detail="Serveur injoignable")
         ),
     )
-    task = asyncio.create_task(boot_kiosk(client, profiler, dialogue, flow.setup_retry_sec))
+    task = asyncio.create_task(boot_kiosk(client, profiler, dialogue, flow.timing.setup_retry_sec))
     await _wait_for_phase(dialogue, "preparing", "Nouvelle tentative")
     waiting = json.loads((await dialogue.snapshot()).to_json())
     assert waiting["phase"] == "preparing"
-    assert waiting["hints"] == [flow.setup_retry_hint]
+    assert waiting["hints"] == [flow.setup.retry_hint]
     await asyncio.wait_for(task, timeout=2)
     opened = json.loads((await dialogue.snapshot()).to_json())
     assert opened["phase"] == "guide"
@@ -55,12 +55,12 @@ async def _boot_stops_on_bad_strategy() -> None:
         FakeLlmHealth(LlmHealthSnapshot(lamp=LlmLamp.ok, server_up=True, detail="Connecté")),
     )
     await asyncio.wait_for(
-        boot_kiosk(client, profiler, dialogue, flow.setup_retry_sec),
+        boot_kiosk(client, profiler, dialogue, flow.timing.setup_retry_sec),
         timeout=2,
     )
     stopped = json.loads((await dialogue.snapshot()).to_json())
     assert stopped["phase"] == "preparing"
-    assert stopped["hints"] == [flow.setup_error_hint]
+    assert stopped["hints"] == [flow.setup.error_hint]
     assert client.load_calls == 1
     assert len(client.calls) == 1
 
@@ -69,7 +69,8 @@ def _boot_parts(
     client: FakeLlmClient,
     health: FakeLlmHealth,
 ) -> tuple[FlowSettings, KioskDialogue, StandProfiler, FakeLlmClient]:
-    flow = replace(load_flow(config_path("flow.yaml")), setup_retry_sec=0.05)
+    loaded = load_flow(config_path("flow.yaml"))
+    flow = replace(loaded, timing=replace(loaded.timing, setup_retry_sec=0.05))
     stands = load_stands(config_path("stands.yaml"))
     session = build_test_session(
         flow,

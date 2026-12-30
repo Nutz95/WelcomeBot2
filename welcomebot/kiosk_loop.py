@@ -8,9 +8,12 @@ from welcomebot.choice_hold import ChoiceHold
 from welcomebot.display_frame import DisplayFrame
 from welcomebot.display_layout import DisplayLayout
 from welcomebot.display_palette import BG
+from welcomebot import pygame_ink
+from welcomebot.screen_size import ScreenSize
 from welcomebot.gesture_snapshot import GestureSnapshot
 from welcomebot.i_avatar_store import IAvatarStore
 from welcomebot.i_frame_presenter import IFramePresenter
+from welcomebot.i_guide_motion_catalog import IGuideMotionCatalog
 from welcomebot.i_gesture_store import IGestureStore
 from welcomebot.i_kiosk_session import IKioskSession
 from welcomebot.i_pose_overlay import IPoseOverlay
@@ -42,6 +45,7 @@ class KioskLoop:
         presenter: IFramePresenter,
         preview_mode: PreviewMode,
         overlay: IPoseOverlay,
+        motions: IGuideMotionCatalog,
     ) -> None:
         self._fullscreen = fullscreen
         self._orientation = orientation
@@ -53,8 +57,9 @@ class KioskLoop:
         self._presenter = presenter
         self._preview_mode = preview_mode
         self._overlay = overlay
+        self._motions = motions
         self._painter: KioskPainter | None = None
-        self._paint_size = (0, 0)
+        self._paint_size = ScreenSize(0, 0)
         self._last_stamp: PaintStamp | None = None
         self._logical: pygame.Surface | None = None
         self._activity_zone = 0
@@ -100,7 +105,7 @@ class KioskLoop:
         snapshot = self._pump.latest_snapshot()
         if snapshot is None:
             logical = self._logical_surface(frame.logical_width, frame.logical_height)
-            logical.fill(BG)
+            pygame_ink.fill(logical, BG)
             self._presenter.present(logical, frame)
             return
         self._sync_hold(snapshot)
@@ -146,15 +151,17 @@ class KioskLoop:
         self._presenter.present(logical, frame)
 
     def _ensure_painter(self, width: int, height: int) -> KioskPainter:
-        if self._painter is not None and self._paint_size == (width, height):
+        size = ScreenSize(width, height)
+        if self._painter is not None and self._paint_size == size:
             return self._painter
         self._painter = KioskPainter(
             KioskFonts(width, height),
             self._avatars,
             self._preview_mode,
             self._overlay,
+            self._motions,
         )
-        self._paint_size = (width, height)
+        self._paint_size = size
         return self._painter
 
     def _sync_hold(self, snapshot: SessionSnapshot) -> None:

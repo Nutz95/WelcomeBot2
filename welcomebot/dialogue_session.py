@@ -51,7 +51,7 @@ class DialogueSession:
         self._finish_deadline = 0.0
         self._started = False
         self._wait_hint = ""
-        self._setup_hint = flow.setup_hint
+        self._setup_hint = flow.setup.hint
         self._copy = _phase_copy(flow)
 
     def start(self, now: float) -> None:
@@ -63,7 +63,7 @@ class DialogueSession:
 
     def begin_setup(self) -> None:
         """Hold the salon on the preparation screen until the strategy exists."""
-        self._hold_setup(self._flow.setup_hint, "phase: preparation des stands")
+        self._hold_setup(self._flow.setup.hint, "phase: preparation des stands")
 
     def open_for_visitors(self, now: float) -> None:
         """Leave preparation once the stand strategy is installed."""
@@ -71,17 +71,17 @@ class DialogueSession:
 
     def retry_setup(self) -> None:
         """Stay on preparation and say that the LLM link will be tried again."""
-        self._hold_setup(self._flow.setup_retry_hint, "phase: nouvelle tentative serveur")
+        self._hold_setup(self._flow.setup.retry_hint, "phase: nouvelle tentative serveur")
 
     def fail_setup(self) -> None:
         """Stay on preparation and stop when the stand strategy cannot be built."""
-        self._hold_setup(self._flow.setup_error_hint, "phase: strategie absente, questionnaire bloque")
+        self._hold_setup(self._flow.setup.error_hint, "phase: strategie absente, questionnaire bloque")
 
     def note_activity(self, now: float) -> None:
         """Push the idle deadline while an arm sits in a valid zone."""
         if self._clock_paused():
             return
-        self._idle_deadline = now + self._flow.session_idle_sec
+        self._idle_deadline = now + self._flow.timing.session_idle_sec
 
     def generation(self) -> int:
         """Token that drops a late model reply after a restart."""
@@ -111,7 +111,7 @@ class DialogueSession:
             self._guide_alias = picked.label
             self._guide_voice = self._guides.voice_for(picked.label)
             self._guide_avatar = picked.avatar
-            self._guide_motion = picked.id
+            self._guide_motion = picked.motion
             self._guide_zone = picked.zone
             self._last_choice = picked.label
             self._opening = True
@@ -127,7 +127,7 @@ class DialogueSession:
         """Show the wait screen and pause the idle timeout."""
         self._phase = SessionPhase.thinking
         self._idle_deadline = 0.0
-        self._wait_hint = _random_hint(self._flow.thinking_hints)
+        self._wait_hint = _random_hint(self._flow.thinking.hints)
         self._revision += 1
         kiosk_event(f"phase: reflexion — {self._wait_hint}")
 
@@ -138,7 +138,7 @@ class DialogueSession:
             self._advice = step.prompt
             self._phase = SessionPhase.finish
             self._choices = finish_deck(self._flow)
-            self._finish_deadline = now + self._flow.finish_read_sec
+            self._finish_deadline = now + self._flow.timing.finish_read_sec
         else:
             self._prompt = step.prompt
             self._advice = ""
@@ -146,7 +146,7 @@ class DialogueSession:
             self._choices = answer_deck(step.choices, self._flow)
             self._finish_deadline = 0.0
         self._revision += 1
-        self._idle_deadline = now + self._flow.session_idle_sec
+        self._idle_deadline = now + self._flow.timing.session_idle_sec
         _log_published(self._phase, self._prompt or self._advice, self._choices)
 
     def apply_error(self, now: float) -> None:
@@ -157,7 +157,7 @@ class DialogueSession:
         self._finish_deadline = 0.0
         self._choices = retry_deck(self._flow)
         self._revision += 1
-        self._idle_deadline = now + self._flow.session_idle_sec
+        self._idle_deadline = now + self._flow.timing.session_idle_sec
         kiosk_event("phase: erreur modele")
 
     def turn_view(self) -> TurnView:
@@ -165,7 +165,7 @@ class DialogueSession:
         return TurnView(
             guide_alias=self._guide_alias,
             guide_voice=self._guide_voice,
-            history_block=history_block(self._history, self._flow.prompt_history_empty),
+            history_block=history_block(self._history, self._flow.history.prompt_empty),
             last_choice=self._last_choice,
             opening=self._opening,
             answered=len(self._history),
@@ -202,13 +202,13 @@ class DialogueSession:
         if self._phase == SessionPhase.finish and not self._reset_ready(now):
             return TimeoutView(
                 kind="reading",
-                total_sec=self._flow.finish_read_sec,
+                total_sec=self._flow.timing.finish_read_sec,
                 remaining_sec=max(0.0, self._finish_deadline - now),
             )
         if self._idle_deadline > 0:
             return TimeoutView(
                 kind="idle",
-                total_sec=self._flow.session_idle_sec,
+                total_sec=self._flow.timing.session_idle_sec,
                 remaining_sec=max(0.0, self._idle_deadline - now),
             )
         return TimeoutView(kind="", total_sec=0.0, remaining_sec=0.0)
@@ -267,7 +267,7 @@ class DialogueSession:
         self._finish_deadline = 0.0
         self._choices = guide_deck(self._guides.offer(), self._flow)
         self._revision += 1
-        self._idle_deadline = now + self._flow.session_idle_sec
+        self._idle_deadline = now + self._flow.timing.session_idle_sec
 
     def _title(self) -> str:
         title = self._copy[self._phase].title
@@ -285,42 +285,42 @@ class DialogueSession:
             return [self._setup_hint]
         if self._phase == SessionPhase.finish:
             if self._reset_ready(now):
-                return [self._flow.finish_ready_hint]
-            return [self._flow.finish_reading_hint]
+                return [self._flow.finish.ready_hint]
+            return [self._flow.finish.reading_hint]
         return list(self._copy[self._phase].hints)
 
 
 def _phase_copy(flow: FlowSettings) -> dict[SessionPhase, PhaseCopy]:
     return {
         SessionPhase.preparing: PhaseCopy(
-            eyebrow=flow.setup_title,
-            title=flow.setup_title,
+            eyebrow=flow.setup.title,
+            title=flow.setup.title,
             hints=[],
         ),
         SessionPhase.guide: PhaseCopy(
-            eyebrow=flow.guide_eyebrow,
-            title=flow.guide_title,
-            hints=flow.guide_hints,
+            eyebrow=flow.guide.eyebrow,
+            title=flow.guide.title,
+            hints=flow.guide.hints,
         ),
         SessionPhase.thinking: PhaseCopy(
-            eyebrow=flow.ask_eyebrow,
-            title=flow.thinking_title,
+            eyebrow=flow.ask.eyebrow,
+            title=flow.thinking.title,
             hints=[],
         ),
         SessionPhase.ask: PhaseCopy(
-            eyebrow=flow.ask_eyebrow,
+            eyebrow=flow.ask.eyebrow,
             title="",
-            hints=flow.ask_hints,
+            hints=flow.ask.hints,
         ),
         SessionPhase.finish: PhaseCopy(
-            eyebrow=flow.finish_eyebrow,
-            title=flow.finish_title,
-            hints=[flow.finish_reading_hint],
+            eyebrow=flow.finish.eyebrow,
+            title=flow.finish.title,
+            hints=[flow.finish.reading_hint],
         ),
         SessionPhase.error: PhaseCopy(
-            eyebrow=flow.error_title,
-            title=flow.error_title,
-            hints=[flow.error_hint],
+            eyebrow=flow.error.title,
+            title=flow.error.title,
+            hints=[flow.error.hint],
         ),
     }
 

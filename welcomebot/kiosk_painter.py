@@ -11,17 +11,28 @@ from welcomebot.finish_painter import FinishPainter
 from welcomebot.gauge_painter import GaugePainter
 from welcomebot.guide_badge_painter import GuideBadgePainter
 from welcomebot.i_avatar_store import IAvatarStore
+from welcomebot.i_guide_motion_catalog import IGuideMotionCatalog
 from welcomebot.i_pose_overlay import IPoseOverlay
 from welcomebot.kiosk_fonts import KioskFonts
 from welcomebot.kiosk_paint_input import KioskPaintInput
+from welcomebot.layout_spacing import LAMP_RADIUS, LAMP_SIZE
 from welcomebot.preview_mode import PreviewMode
 from welcomebot.preview_painter import PreviewPainter
-from welcomebot.screen_rect import ScreenRect
+from welcomebot import pygame_ink
+from welcomebot.screen_point import ScreenPoint
 from welcomebot.session_phase import SessionPhase
 from welcomebot.session_snapshot import SessionSnapshot
 from welcomebot.timeout_painter import TimeoutPainter
 from welcomebot.wait_painter import WaitPainter
 from welcomebot.wrap_text import wrap_text
+
+_HINT_LIMIT = 3
+_LINE_GAP = 2
+_TEXT_MIN = 40
+_PROMPT_TITLE_OFFSET = 22
+_GUIDE_BADGE_SIZE = 56
+_GUIDE_BADGE_GAP = 12
+_PROMPT_HINT_GAP = 8
 
 
 class KioskPainter:
@@ -33,6 +44,7 @@ class KioskPainter:
         avatars: IAvatarStore,
         preview_mode: PreviewMode,
         overlay: IPoseOverlay,
+        motions: IGuideMotionCatalog,
     ) -> None:
         self._fonts = fonts
         self._avatars = avatars
@@ -41,7 +53,7 @@ class KioskPainter:
         self._preview = PreviewPainter(preview_mode, overlay)
         self._timeout = TimeoutPainter(fonts)
         self._finish = FinishPainter(fonts)
-        self._badge = GuideBadgePainter(avatars)
+        self._badge = GuideBadgePainter(avatars, motions)
         self._wait = WaitPainter(fonts, self._badge)
         self._chip_hits: list[ChipHit] = []
         self._chrome: pygame.Surface | None = None
@@ -53,7 +65,7 @@ class KioskPainter:
         key = paint.stamp.chrome_key()
         chrome = self._chrome
         if chrome is not None and chrome.get_size() == surface.get_size() and key == self._chrome_key:
-            surface.blit(chrome, (0, 0))
+            pygame_ink.blit(surface, chrome, ScreenPoint(0, 0))
             self._live(surface, paint)
             return
         self._full(surface, paint)
@@ -69,12 +81,8 @@ class KioskPainter:
     def _full(self, surface: pygame.Surface, paint: KioskPaintInput) -> None:
         layout = paint.layout
         snapshot = paint.snapshot
-        surface.fill(BG)
-        pygame.draw.rect(
-            surface,
-            BG_DEEP,
-            (layout.dock.x, layout.dock.y, layout.dock.width, layout.dock.height),
-        )
+        pygame_ink.fill(surface, BG)
+        pygame_ink.fill_rect(surface, layout.dock, BG_DEEP)
         view = snapshot.view
         self._prompt_bottom = self._prompt(surface, layout, snapshot, paint.now_ms)
         if view.phase == SessionPhase.finish:
@@ -90,17 +98,9 @@ class KioskPainter:
         layout = paint.layout
         view = paint.snapshot.view
         if not self._waiting(view.phase) and self._show_guide(view.phase, view.guide_avatar):
-            pygame.draw.rect(
-                surface,
-                BG,
-                (layout.prompt.x, layout.prompt.y, layout.prompt.width, layout.prompt.height),
-            )
+            pygame_ink.fill_rect(surface, layout.prompt, BG)
             self._prompt(surface, layout, paint.snapshot, paint.now_ms)
-        pygame.draw.rect(
-            surface,
-            BG_DEEP,
-            (layout.dock.x, layout.dock.y, layout.dock.width, layout.dock.height),
-        )
+        pygame_ink.fill_rect(surface, layout.dock, BG_DEEP)
         self._dock(surface, paint)
         self._wait_overlay(surface, paint)
 
@@ -135,36 +135,35 @@ class KioskPainter:
         now_ms: int,
     ) -> int:
         view = snapshot.view
-        eyebrow = self._fonts.small.render(view.eyebrow.upper(), True, ACCENT)
-        surface.blit(eyebrow, (layout.prompt.x, layout.prompt.y))
+        eyebrow = pygame_ink.render(self._fonts.small, view.eyebrow.upper(), ACCENT)
+        pygame_ink.blit(surface, eyebrow, ScreenPoint(layout.prompt.x, layout.prompt.y))
         text_x = layout.prompt.x
         text_w = layout.prompt.width
-        title_y = layout.prompt.y + 22
+        title_y = layout.prompt.y + _PROMPT_TITLE_OFFSET
         if self._show_guide(view.phase, view.guide_avatar):
-            size = 56
             self._badge.draw(
                 surface,
                 text_x,
                 title_y,
-                size,
+                _GUIDE_BADGE_SIZE,
                 view.guide_avatar,
                 view.guide_motion,
                 now_ms,
             )
-            text_x += size + 12
-            text_w = max(40, text_w - size - 12)
+            text_x += _GUIDE_BADGE_SIZE + _GUIDE_BADGE_GAP
+            text_w = max(_TEXT_MIN, text_w - _GUIDE_BADGE_SIZE - _GUIDE_BADGE_GAP)
         for line in wrap_text(self._fonts.title, view.title, text_w):
-            rendered = self._fonts.title.render(line, True, INK)
-            surface.blit(rendered, (text_x, title_y))
-            title_y += rendered.get_height() + 2
-        hint_y = title_y + 8
+            rendered = pygame_ink.render(self._fonts.title, line, INK)
+            pygame_ink.blit(surface, rendered, ScreenPoint(text_x, title_y))
+            title_y += rendered.get_height() + _LINE_GAP
+        hint_y = title_y + _PROMPT_HINT_GAP
         if self._show_guide(view.phase, view.guide_avatar):
-            hint_y = max(hint_y, layout.prompt.y + 22 + 56 + 8)
-        for hint in view.hints[:3]:
+            hint_y = max(hint_y, layout.prompt.y + _PROMPT_TITLE_OFFSET + _GUIDE_BADGE_SIZE + _PROMPT_HINT_GAP)
+        for hint in view.hints[:_HINT_LIMIT]:
             for line in wrap_text(self._fonts.body, hint, layout.prompt.width):
-                rendered = self._fonts.body.render(line, True, MUTED)
-                surface.blit(rendered, (layout.prompt.x, hint_y))
-                hint_y += rendered.get_height() + 2
+                rendered = pygame_ink.render(self._fonts.body, line, MUTED)
+                pygame_ink.blit(surface, rendered, ScreenPoint(layout.prompt.x, hint_y))
+                hint_y += rendered.get_height() + _LINE_GAP
         return hint_y
 
     def _wait_overlay(self, surface: pygame.Surface, paint: KioskPaintInput) -> None:
@@ -186,10 +185,11 @@ class KioskPainter:
         layout: DisplayLayout,
         snapshot: SessionSnapshot,
     ) -> None:
-        color = LAMP.get(snapshot.lamp.value, LAMP["off"])
-        pygame.draw.circle(
+        color = LAMP[snapshot.lamp]
+        half = LAMP_SIZE // 2
+        pygame_ink.circle(
             surface,
+            ScreenPoint(layout.lamp.x + half, layout.lamp.y + half),
+            LAMP_RADIUS,
             color,
-            (layout.lamp.x + 9, layout.lamp.y + 9),
-            8,
         )

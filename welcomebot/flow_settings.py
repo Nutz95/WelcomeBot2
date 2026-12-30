@@ -2,6 +2,17 @@
 
 from dataclasses import dataclass
 
+from welcomebot.flow_ask_copy import FlowAskCopy
+from welcomebot.flow_choices import FlowChoices
+from welcomebot.flow_error_copy import FlowErrorCopy
+from welcomebot.flow_finish_copy import FlowFinishCopy
+from welcomebot.flow_guide_copy import FlowGuideCopy
+from welcomebot.flow_history_copy import FlowHistoryCopy
+from welcomebot.flow_setup_copy import FlowSetupCopy
+from welcomebot.flow_thinking_copy import FlowThinkingCopy
+from welcomebot.flow_timeout_copy import FlowTimeoutCopy
+from welcomebot.flow_timing import FlowTiming
+from welcomebot.llm_lamp_copy import LlmLampCopy
 from welcomebot.preview_mode import PreviewMode
 
 
@@ -9,51 +20,15 @@ from welcomebot.preview_mode import PreviewMode
 class FlowSettings:
     """Screen text and timeouts loaded from config/flow.yaml."""
 
-    choice_slots: int
-    guides_offered: int
-    max_label_chars: int
-    session_idle_sec: float
-    finish_read_sec: float
-    thinking_min_sec: float
-    session_poll_ms: int
     preview_mode: PreviewMode
-    reset_choice_id: str
-    reset_choice_label: str
-    retry_choice_id: str
-    retry_choice_label: str
-    guide_eyebrow: str
-    guide_title: str
-    guide_hints: list[str]
-    ask_eyebrow: str
-    ask_hints: list[str]
-    thinking_title: str
-    thinking_hints: list[str]
-    setup_title: str
-    setup_hint: str
-    setup_retry_sec: float
-    setup_retry_hint: str
-    setup_error_hint: str
-    finish_eyebrow: str
-    finish_title: str
-    finish_reading_hint: str
-    finish_ready_hint: str
-    finish_map_label: str
-    timeout_reading_label: str
-    timeout_idle_label: str
-    error_title: str
-    error_hint: str
-    history_empty: str
-    history_label: str
-    prompt_history_empty: str
-    llm_detail_checking: str
-    llm_detail_down: str
-    llm_detail_not_loaded: str
-    llm_detail_bad_json: str
-    llm_detail_model_list: str
-    llm_detail_context: str
-    llm_detail_connected: str
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "guide_hints", list(self.guide_hints))
-        object.__setattr__(self, "ask_hints", list(self.ask_hints))
-        object.__setattr__(self, "thinking_hints", list(self.thinking_hints))
+    choices: FlowChoices
+    timing: FlowTiming
+    guide: FlowGuideCopy
+    ask: FlowAskCopy
+    thinking: FlowThinkingCopy
+    setup: FlowSetupCopy
+    finish: FlowFinishCopy
+    timeout: FlowTimeoutCopy
+    error: FlowErrorCopy
+    history: FlowHistoryCopy
+    llm: LlmLampCopy

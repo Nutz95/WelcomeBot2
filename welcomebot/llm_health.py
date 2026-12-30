@@ -40,7 +40,7 @@ class LlmHealth:
         self._last_probe = 0.0
         self._structured_ok = False
         self._probe_note = ""
-        self._current = self._snapshot(LlmLamp.off, flow.llm_detail_checking)
+        self._current = self._snapshot(LlmLamp.off, flow.llm.checking)
 
     def snapshot(self) -> LlmHealthSnapshot:
         """Return the last completed check."""
@@ -58,11 +58,11 @@ class LlmHealth:
             state = await self._catalog.read_state(self._model_id)
         except (LlmTimeout, LlmResponseError):
             self._structured_ok = False
-            self._current = self._snapshot(LlmLamp.off, self._flow.llm_detail_down)
+            self._current = self._snapshot(LlmLamp.off, self._flow.llm.down)
             return
         except ValueError:
             self._structured_ok = False
-            self._current = self._snapshot(LlmLamp.warn, self._flow.llm_detail_model_list)
+            self._current = self._snapshot(LlmLamp.warn, self._flow.llm.model_list)
             return
         await self._maybe_probe(state.found and state.loaded)
         self._current = self._from_state(state)
@@ -97,19 +97,19 @@ class LlmHealth:
     def _from_state(self, state: ModelLoadState) -> LlmHealthSnapshot:
         flow = self._flow
         if not state.found or not state.loaded:
-            return self._snapshot(LlmLamp.warn, flow.llm_detail_not_loaded, server_up=True)
+            return self._snapshot(LlmLamp.warn, flow.llm.not_loaded, server_up=True)
         if state.context_tokens < self._runtime.context_tokens:
-            detail = flow.llm_detail_context.replace("{actual}", str(state.context_tokens))
+            detail = flow.llm.context.replace("{actual}", str(state.context_tokens))
             detail = detail.replace("{expected}", str(self._runtime.context_tokens))
             return self._snapshot(LlmLamp.warn, detail, server_up=True)
         if not self._structured_ok:
             return self._snapshot(LlmLamp.warn, self._bad_json_detail(), server_up=True)
-        detail = flow.llm_detail_connected.replace("{context}", str(state.context_tokens))
+        detail = flow.llm.connected.replace("{context}", str(state.context_tokens))
         detail = detail.replace("{effort}", self._runtime.reasoning_effort)
         return self._snapshot(LlmLamp.ok, detail, server_up=True)
 
     def _bad_json_detail(self) -> str:
-        base = self._flow.llm_detail_bad_json
+        base = self._flow.llm.bad_json
         if self._probe_note == "":
             return base
         return f"{base} ({self._probe_note})"

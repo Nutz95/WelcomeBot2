@@ -24,7 +24,7 @@ def test_setup_retry_keeps_the_preparation_screen() -> None:
     state = session.view_state(1.0)
     flow = load_flow(config_path("flow.yaml"))
     assert state.phase == SessionPhase.preparing
-    assert state.hints == [flow.setup_retry_hint]
+    assert state.hints == [flow.setup.retry_hint]
     assert state.input_enabled is False
 
 
@@ -35,7 +35,7 @@ def test_setup_failure_keeps_the_preparation_screen() -> None:
     state = session.view_state(1.0)
     flow = load_flow(config_path("flow.yaml"))
     assert state.phase == SessionPhase.preparing
-    assert state.hints == [flow.setup_error_hint]
+    assert state.hints == [flow.setup.error_hint]
     assert state.input_enabled is False
 
 
@@ -44,7 +44,7 @@ def test_reset_chip_is_the_bottom_zone() -> None:
     state = session.view_state(0.0)
     flow = load_flow(config_path("flow.yaml"))
     assert state.phase == SessionPhase.guide
-    assert state.choices[-1].label == flow.reset_choice_label
+    assert state.choices[-1].label == flow.choices.reset.label
     assert state.choices[-1].kind == ChoiceKind.reset
     assert state.choices[-1].zone == len(state.choices)
 
@@ -83,21 +83,21 @@ def test_finish_reading_time_arms_reset_then_idle_restarts() -> None:
     assert state.phase == SessionPhase.finish
     assert state.advice == "Va voir la cuisine."
     assert state.stand_indexes == [0]
-    assert [choice.label for choice in state.choices] == [flow.reset_choice_label]
-    assert state.choices[0].zone == flow.choice_slots
+    assert [choice.label for choice in state.choices] == [flow.choices.reset.label]
+    assert state.choices[0].zone == flow.choices.slots
     assert state.choices[0].kind == ChoiceKind.reset
     assert not state.reset_ready
     assert not state.input_enabled
     assert state.timeout_kind == "reading"
-    early = session.choose(flow.choice_slots, 2.0 + flow.finish_read_sec - 0.1)
+    early = session.choose(flow.choices.slots, 2.0 + flow.timing.finish_read_sec - 0.1)
     assert not early.accepted
-    ready_at = 2.0 + flow.finish_read_sec
+    ready_at = 2.0 + flow.timing.finish_read_sec
     ready = session.view_state(ready_at)
     assert ready.reset_ready
     assert ready.timeout_kind == "idle"
-    session.tick(2.0 + flow.session_idle_sec - 0.1)
+    session.tick(2.0 + flow.timing.session_idle_sec - 0.1)
     assert session.view_state(ready_at).phase == SessionPhase.finish
-    session.tick(2.0 + flow.session_idle_sec + 0.1)
+    session.tick(2.0 + flow.timing.session_idle_sec + 0.1)
     assert session.view_state(ready_at).phase == SessionPhase.guide
 
 
@@ -109,7 +109,7 @@ def test_finish_reset_restarts_after_reading() -> None:
         ParsedStep(kind=StepKind.finish, prompt="Conseil.", choices=[], stand_indexes=[0]),
         2.0,
     )
-    outcome = session.choose(flow.choice_slots, 2.0 + flow.finish_read_sec + 0.1)
+    outcome = session.choose(flow.choices.slots, 2.0 + flow.timing.finish_read_sec + 0.1)
     assert outcome.accepted
     assert session.view_state(20.0).phase == SessionPhase.guide
 
@@ -140,9 +140,9 @@ def test_answer_is_kept_in_history() -> None:
 def test_arm_in_a_zone_postpones_the_idle_restart() -> None:
     session = _session()
     flow = load_flow(config_path("flow.yaml"))
-    session.note_activity(flow.session_idle_sec - 1)
-    session.tick(flow.session_idle_sec + 1)
-    assert session.view_state(flow.session_idle_sec + 1).phase == SessionPhase.guide
+    session.note_activity(flow.timing.session_idle_sec - 1)
+    session.tick(flow.timing.session_idle_sec + 1)
+    assert session.view_state(flow.timing.session_idle_sec + 1).phase == SessionPhase.guide
     assert session.generation() == 1
-    session.tick((flow.session_idle_sec - 1) + flow.session_idle_sec + 0.1)
+    session.tick((flow.timing.session_idle_sec - 1) + flow.timing.session_idle_sec + 0.1)
     assert session.generation() == 2

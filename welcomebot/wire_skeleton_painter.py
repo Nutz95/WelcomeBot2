@@ -5,8 +5,13 @@ import pygame
 from welcomebot.gesture_snapshot import GestureSnapshot
 from welcomebot.pose_bones import WIRE_BONES
 from welcomebot.pose_point_mapper import PosePointMapper
+from welcomebot import pygame_ink
+from welcomebot.rgb_color import RgbColor
 from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
+
+_WIRE_WIDTH = 2
+_JOINT_RADIUS = 3
 
 
 class WireSkeletonPainter:
@@ -20,7 +25,7 @@ class WireSkeletonPainter:
         surface: pygame.Surface,
         rect: ScreenRect,
         pose: GestureSnapshot | None,
-        color: tuple[int, int, int],
+        color: RgbColor,
     ) -> None:
         """Draw thin bones and joints inside the fitted video rect."""
         points = self._points(rect, pose)
@@ -31,11 +36,11 @@ class WireSkeletonPainter:
             end = points[bone.end] if bone.end < len(points) else None
             if start is None or end is None:
                 continue
-            pygame.draw.line(surface, color, (start.x, start.y), (end.x, end.y), 2)
+            pygame_ink.line(surface, start, end, color, _WIRE_WIDTH)
         for point in points:
             if point is None:
                 continue
-            pygame.draw.circle(surface, color, (point.x, point.y), 3)
+            pygame_ink.circle(surface, point, _JOINT_RADIUS, color)
 
     def _points(
         self,

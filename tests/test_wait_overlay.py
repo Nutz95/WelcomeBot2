@@ -8,6 +8,7 @@ import pygame
 
 from welcomebot.arm_sample import ArmSample
 from tests.fakes.fake_avatar_store import FakeAvatarStore
+from tests.fakes.fake_guide_motion_catalog import FakeGuideMotionCatalog
 from welcomebot.choice_hold_step import ChoiceHoldStep
 from welcomebot.display_frame_builder import build_display_frame
 from welcomebot.display_layout import DisplayLayout
@@ -25,6 +26,7 @@ from welcomebot.preview_mode import PreviewMode
 from welcomebot.preview_sample import PreviewSample
 from welcomebot.session_phase import SessionPhase
 from welcomebot.session_snapshot import SessionSnapshot
+from tests.pixel_color import pixel_matches
 from welcomebot.session_view_state import SessionViewState
 
 
@@ -91,6 +93,7 @@ def _assert_wait_stable(preview_mode: PreviewMode) -> None:
         FakeAvatarStore(),
         preview_mode,
         open_pose_overlay(preview_mode),
+        FakeGuideMotionCatalog(),
     )
     surface = pygame.Surface((1280, 720))
     hold = ChoiceHoldStep(0.0, 0, 0, False)
@@ -98,15 +101,15 @@ def _assert_wait_stable(preview_mode: PreviewMode) -> None:
     painter.draw(surface, _wait_paint(layout, snapshot, hold, 0))
     slots = layout.choice_slots(layout.prompt.y + layout.prompt.height)
     sample = (slots.x + 20, slots.y + 20)
-    first = surface.get_at(sample)[:3]
+    first = surface.get_at(sample)
     lamp = (layout.lamp.x + 9, layout.lamp.y + 9)
-    first_lamp = surface.get_at(lamp)[:3]
+    first_lamp = surface.get_at(lamp)
     painter.draw(surface, _wait_paint(layout, snapshot, hold, 40))
-    second = surface.get_at(sample)[:3]
-    second_lamp = surface.get_at(lamp)[:3]
-    assert first != BG
+    second = surface.get_at(sample)
+    second_lamp = surface.get_at(lamp)
+    assert not pixel_matches(first, BG)
     assert second == first
-    assert first_lamp != LAMP["busy"]
+    assert not pixel_matches(first_lamp, LAMP[LlmLamp.busy])
     assert second_lamp == first_lamp
     pygame.quit()
 

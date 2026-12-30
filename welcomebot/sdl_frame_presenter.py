@@ -5,12 +5,14 @@ from pygame._sdl2.video import Renderer, Texture, Window
 
 from welcomebot.display_frame import DisplayFrame
 from welcomebot.display_frame_builder import build_display_frame
+from welcomebot.i_display_size import IDisplaySize
 
 
 class SdlFramePresenter:
     """Fullscreen SDL2 renderer that rotates portrait frames on the GPU."""
 
-    def __init__(self) -> None:
+    def __init__(self, display_size: IDisplaySize) -> None:
+        self._display_size = display_size
         self._window: Window | None = None
         self._renderer: Renderer | None = None
         self._texture: Texture | None = None
@@ -21,8 +23,8 @@ class SdlFramePresenter:
         """Create an accelerated fullscreen or windowed renderer."""
         pygame.init()
         pygame.font.init()
-        size = (1600, 900) if fullscreen else (1280, 720)
-        self._window = Window("WelcomeBot", size=size, fullscreen=fullscreen)
+        size = self._display_size.current()
+        self._window = Window("WelcomeBot", size=(size.width, size.height), fullscreen=fullscreen)
         self._renderer = Renderer(self._window, accelerated=1, vsync=False)
         return self.current_frame(orientation_raw)
 

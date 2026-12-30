@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from welcomebot.flow_settings import FlowSettings
+from welcomebot.i_guide_motion_catalog import IGuideMotionCatalog
 from welcomebot.kiosk_dialogue import KioskDialogue
 from welcomebot.llm_health import LlmHealth
 from welcomebot.llm_session import LlmSession
@@ -18,3 +19,6 @@ class KioskResources:
     client: LlmSession
     profiler: StandProfiler
     flow: FlowSettings
+    motions: IGuideMotionCatalog
+    stand_count: int
+    persona_count: int

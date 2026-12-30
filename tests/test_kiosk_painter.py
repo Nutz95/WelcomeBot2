@@ -20,6 +20,7 @@ from welcomebot.offered_choice import OfferedChoice
 from welcomebot.choice_kind import ChoiceKind
 from welcomebot.paint_stamp import build_paint_stamp
 from welcomebot.preview_mode import PreviewMode
+from tests.fakes.fake_guide_motion_catalog import FakeGuideMotionCatalog
 from welcomebot.silhouette_painter import SilhouettePainter
 from welcomebot.preview_sample import PreviewSample
 from welcomebot.session_phase import SessionPhase
@@ -35,6 +36,7 @@ def test_painter_draws_guide_chips_on_a_dummy_surface() -> None:
         FakeAvatarStore(),
         PreviewMode.silhouette,
         SilhouettePainter(),
+        FakeGuideMotionCatalog(),
     )
     snapshot = SessionSnapshot(
         view=SessionViewState(

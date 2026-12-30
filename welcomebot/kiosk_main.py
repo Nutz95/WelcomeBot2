@@ -52,7 +52,7 @@ def main() -> None:
     _start_bridge(bridge)
     async_loop.start()
     async_loop.spawn(kiosk.health.loop())
-    retry_sec = kiosk.flow.setup_retry_sec
+    retry_sec = kiosk.flow.timing.setup_retry_sec
     async_loop.spawn(boot_kiosk(kiosk.client, kiosk.profiler, kiosk.dialogue, retry_sec))
     async_loop.spawn(pump.serve())
     preview.start()
@@ -69,6 +69,7 @@ def main() -> None:
             presenter,
             kiosk.flow.preview_mode,
             overlay,
+            kiosk.motions,
         ).run()
     finally:
         output.restore()

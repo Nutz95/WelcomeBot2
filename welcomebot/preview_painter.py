@@ -9,7 +9,12 @@ from welcomebot.display_palette import DOCK
 from welcomebot.gesture_snapshot import GestureSnapshot
 from welcomebot.i_pose_overlay import IPoseOverlay
 from welcomebot.preview_mode import PreviewMode
+from welcomebot import pygame_ink
+from welcomebot.rgb_color import RgbColor
+from welcomebot.screen_point import ScreenPoint
 from welcomebot.screen_rect import ScreenRect
+
+_PREVIEW_RADIUS = 10
 
 
 class PreviewPainter:
@@ -29,15 +34,10 @@ class PreviewPainter:
         rect: ScreenRect,
         jpeg: bytes | None,
         pose: GestureSnapshot | None,
-        color: tuple[int, int, int],
+        color: RgbColor,
     ) -> None:
         """Fill the preview slot for the configured camera or silhouette mode."""
-        pygame.draw.rect(
-            surface,
-            DOCK,
-            (rect.x, rect.y, rect.width, rect.height),
-            border_radius=10,
-        )
+        pygame_ink.fill_rect(surface, rect, DOCK, _PREVIEW_RADIUS)
         if self._preview_mode != PreviewMode.camera:
             self._paint_overlay(surface, rect, pose, color)
             return
@@ -47,7 +47,7 @@ class PreviewPainter:
             return
         video = self._fitted_rect(frame, rect)
         fitted = self._scaled(frame, video.width, video.height)
-        surface.blit(fitted, (video.x, video.y))
+        pygame_ink.blit(surface, fitted, ScreenPoint(video.x, video.y))
         self._paint_overlay(surface, video, self._pose_on_frame(pose, frame), color)
 
     def _paint_overlay(
@@ -55,7 +55,7 @@ class PreviewPainter:
         surface: pygame.Surface,
         rect: ScreenRect,
         pose: GestureSnapshot | None,
-        color: tuple[int, int, int],
+        color: RgbColor,
     ) -> None:
         previous = surface.get_clip()
         surface.set_clip(pygame.Rect(rect.x, rect.y, rect.width, rect.height))

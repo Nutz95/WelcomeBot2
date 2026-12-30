@@ -5,6 +5,7 @@ from typing import Protocol
 import pygame
 
 from welcomebot.gesture_snapshot import GestureSnapshot
+from welcomebot.rgb_color import RgbColor
 from welcomebot.screen_rect import ScreenRect
 
 
@@ -16,6 +17,6 @@ class IPoseOverlay(Protocol):
         surface: pygame.Surface,
         rect: ScreenRect,
         pose: GestureSnapshot | None,
-        color: tuple[int, int, int],
+        color: RgbColor,
     ) -> None:
         """Draw the pose, or a rest figure when the overlay needs one."""

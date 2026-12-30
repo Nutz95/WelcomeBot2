@@ -14,6 +14,7 @@ from welcomebot.preview_mode import PreviewMode
 from welcomebot.preview_painter import PreviewPainter
 from welcomebot.screen_rect import ScreenRect
 from welcomebot.silhouette_painter import SilhouettePainter
+from tests.pixel_color import pixel_matches
 from welcomebot.wire_skeleton_painter import WireSkeletonPainter
 
 
@@ -57,11 +58,11 @@ def test_camera_preview_draws_a_thin_wire_joint() -> None:
         landmarks=[LandmarkPoint(16.0, 12.0, 0.0)],
     )
     painter.draw(canvas, rect, _jpeg(), pose, REST)
-    joint = canvas.get_at((80, 60))[:3]
-    beside = canvas.get_at((88, 60))[:3]
-    assert joint == REST
-    assert beside != REST
-    assert beside[1] > beside[0]
+    joint = canvas.get_at((80, 60))
+    beside = canvas.get_at((88, 60))
+    assert pixel_matches(joint, REST)
+    assert not pixel_matches(beside, REST)
+    assert beside.g > beside.r
     pygame.display.quit()
     pygame.quit()
 
@@ -73,7 +74,7 @@ def test_silhouette_preview_ignores_the_jpeg() -> None:
     canvas = pygame.Surface((160, 120))
     rect = ScreenRect(0, 0, 160, 120)
     painter.draw(canvas, rect, _jpeg(), None, REST)
-    pixel = canvas.get_at((8, 8))[:3]
-    assert pixel == DOCK
+    pixel = canvas.get_at((8, 8))
+    assert pixel_matches(pixel, DOCK)
     pygame.display.quit()
     pygame.quit()

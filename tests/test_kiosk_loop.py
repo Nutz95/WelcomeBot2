@@ -11,6 +11,7 @@ from tests.fakes.fake_gesture_store import FakeGestureStore
 from tests.fakes.fake_kiosk_session import FakeKioskSession
 from tests.fakes.fake_preview_source import FakePreviewSource
 from tests.fakes.fake_avatar_store import FakeAvatarStore
+from tests.fakes.fake_guide_motion_catalog import FakeGuideMotionCatalog
 from welcomebot.choice_geometry import sector_mid_angle
 from welcomebot.choice_hold import ChoiceHold
 from welcomebot.choice_kind import ChoiceKind
@@ -75,6 +76,7 @@ def test_idle_guide_frame_is_not_presented_twice() -> None:
         presenter,
         PreviewMode.camera,
         WireSkeletonPainter(),
+        FakeGuideMotionCatalog(),
     )
     frame = build_display_frame(1280, 720, "landscape")
     loop.tick(frame)
@@ -105,6 +107,7 @@ def test_deck_change_resets_a_locked_choice() -> None:
         presenter,
         PreviewMode.camera,
         WireSkeletonPainter(),
+        FakeGuideMotionCatalog(),
     )
     frame = build_display_frame(1280, 720, "landscape")
     loop.tick(frame)

@@ -14,6 +14,11 @@ def config_path(name: str) -> Path:
     return repo_root() / "config" / name
 
 
+def guides_dir() -> Path:
+    """Return the folder that holds one subdirectory per guide."""
+    return config_path("guides")
+
+
 def prompts_dir() -> Path:
     """Prompt folder. WELCOMEBOT_PROMPTS_DIR can point at a compact camera set."""
     raw = os.environ.get("WELCOMEBOT_PROMPTS_DIR", "").strip()

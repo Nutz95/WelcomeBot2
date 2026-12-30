@@ -21,3 +21,5 @@ class WelcomeAppState:
     kiosk: IKioskDialogue
     flow: FlowSettings
     cam_stream_url: str
+    stand_count: int
+    persona_count: int

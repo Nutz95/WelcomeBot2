@@ -5,7 +5,9 @@ from pathlib import Path
 import pygame
 
 from welcomebot.display_palette import ACCENT
+from welcomebot import pygame_ink
 from welcomebot.repo_paths import repo_root
+from welcomebot.screen_point import ScreenPoint
 
 
 class AvatarStore:
@@ -38,7 +40,7 @@ class AvatarStore:
                 image = None
         if image is None:
             image = pygame.Surface((size, size), pygame.SRCALPHA)
-            pygame.draw.circle(image, ACCENT, (size // 2, size // 2), size // 2)
+            pygame_ink.circle(image, ScreenPoint(size // 2, size // 2), size // 2, ACCENT)
             return image
         return pygame.transform.smoothscale(image, (size, size))
 

@@ -26,7 +26,7 @@ export class WaitScreen {
       this._hintText = hint;
       this._hint.textContent = hint;
     }
-    this._paintFace(avatar || "", motion || "");
+    this._paintFace(avatar || "", motion);
     const play = Boolean(avatar);
     this._hint.classList.toggle("wait-screen__hint--play", play);
     const becomingVisible = visible && !this._shown;
@@ -57,8 +57,11 @@ export class WaitScreen {
     if (!custom || avatar === this._avatarSrc) {
       return;
     }
+    if (motion === "") {
+      throw new Error("guide motion is missing");
+    }
     this._avatarSrc = avatar;
     this._avatar.src = avatar;
-    this._avatar.className = `wait-avatar wait-avatar--${motion || "plain"}`;
+    this._avatar.className = `wait-avatar wait-avatar--${motion}`;
   }
 }

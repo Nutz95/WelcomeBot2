@@ -5,9 +5,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from welcomebot.config_path_templates import templates_dir
-from welcomebot.personas_loader import load_personas
-from welcomebot.repo_paths import config_path
-from welcomebot.stands_loader import load_stands
 from welcomebot.welcome_state import welcome_state
 
 router = APIRouter()
@@ -17,8 +14,6 @@ templates = Jinja2Templates(directory=str(templates_dir()))
 @router.get("/", response_class=HTMLResponse)
 async def attract_page(request: Request) -> HTMLResponse:
     """Render the idle attract screen with demo catalog counts."""
-    stands = load_stands(config_path("stands.yaml"))
-    personas = load_personas(config_path("personas.yaml"))
     state = welcome_state(request)
     flow = state.flow
     settings = state.settings
@@ -26,23 +21,23 @@ async def attract_page(request: Request) -> HTMLResponse:
         request,
         "attract.html",
         {
-            "stand_count": len(stands),
-            "persona_count": len(personas),
+            "stand_count": state.stand_count,
+            "persona_count": state.persona_count,
             "orientation": settings.display_orientation,
             "cam_stream_url": state.cam_stream_url,
             "choice_hold_sec": settings.choice_hold_sec,
             "choice_idle_sec": settings.choice_idle_sec,
             "ui_profile": settings.ui_profile,
             "ui_poll_ms": settings.ui_poll_ms,
-            "guide_eyebrow": flow.guide_eyebrow,
-            "guide_title": flow.guide_title,
-            "guide_hints": flow.guide_hints,
-            "session_poll_ms": flow.session_poll_ms,
+            "guide_eyebrow": flow.guide.eyebrow,
+            "guide_title": flow.guide.title,
+            "guide_hints": flow.guide.hints,
+            "session_poll_ms": flow.timing.session_poll_ms,
             "preview_mode": flow.preview_mode.value,
-            "history_label": flow.history_label,
-            "history_empty": flow.history_empty,
-            "reset_choice_label": flow.reset_choice_label,
-            "setup_title": flow.setup_title,
-            "setup_hint": flow.setup_hint,
+            "history_label": flow.history.label,
+            "history_empty": flow.history.empty,
+            "reset_choice_label": flow.choices.reset.label,
+            "setup_title": flow.setup.title,
+            "setup_hint": flow.setup.hint,
         },
     )

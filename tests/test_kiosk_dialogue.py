@@ -48,7 +48,7 @@ async def _ask_one_question() -> None:
     shown = json.loads((await dialogue.snapshot()).to_json())
     assert shown["phase"] == "ask"
     assert shown["title"] == "Tu aimes quoi ?"
-    assert shown["choices"][-1]["label"] == flow.reset_choice_label
+    assert shown["choices"][-1]["label"] == flow.choices.reset.label
     assert shown["choices"][-1]["kind"] == "reset"
     assert "guide" in client.calls[0]
 
@@ -67,7 +67,7 @@ async def _finish_with_pins() -> None:
     assert shown["stand_pins"][0]["index"] == stands[0].index
     assert shown["stand_pins"][0]["title"] == stands[0].title
     assert shown["choices"][-1]["label"] == "On recommence"
-    assert shown["choices"][-1]["zone"] == flow.choice_slots
+    assert shown["choices"][-1]["zone"] == flow.choices.slots
 
 
 async def _rewrite_banned_word() -> None:
@@ -119,7 +119,8 @@ def _dialogue(
     replies: list[str],
     thinking_min_sec: float = 0,
 ) -> tuple[KioskDialogue, FlowSettings, FakeLlmClient]:
-    flow = replace(load_flow(config_path("flow.yaml")), thinking_min_sec=thinking_min_sec)
+    loaded = load_flow(config_path("flow.yaml"))
+    flow = replace(loaded, timing=replace(loaded.timing, thinking_min_sec=thinking_min_sec))
     stands = load_stands(config_path("stands.yaml"))
     session = build_test_session(
         flow,

@@ -1,6 +1,7 @@
 """Pick the GPU presenter when SDL2 video bindings exist, otherwise software."""
 
 from welcomebot.i_frame_presenter import IFramePresenter
+from welcomebot.pygame_display_size import PygameDisplaySize
 from welcomebot.software_frame_presenter import SoftwareFramePresenter
 
 try:
@@ -13,6 +14,10 @@ except ImportError:
 
 def open_frame_presenter() -> IFramePresenter:
     """Prefer the accelerated texture presenter, with a software fallback."""
+    display_size = PygameDisplaySize()
     if FallbackFramePresenter is None or SdlFramePresenter is None:
-        return SoftwareFramePresenter()
-    return FallbackFramePresenter(SdlFramePresenter(), SoftwareFramePresenter())
+        return SoftwareFramePresenter(display_size)
+    return FallbackFramePresenter(
+        SdlFramePresenter(display_size),
+        SoftwareFramePresenter(display_size),
+    )

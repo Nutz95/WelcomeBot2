@@ -69,8 +69,8 @@ class KioskDialogue:
                 "response_schema": self._schema_text,
                 "stand_briefing": clipped,
                 "language_guard": self._language.prompt_text(),
-                "max_choices": str(self._flow.choice_slots - 1),
-                "max_label_chars": str(self._flow.max_label_chars),
+                "max_choices": str(self._flow.choices.slots - 1),
+                "max_label_chars": str(self._flow.choices.max_label_chars),
             },
         )
         kiosk_event("strategie injectee dans le prompt system:\n" + clipped)
@@ -158,8 +158,8 @@ class KioskDialogue:
         kiosk_event(f"llm: reponse\n{completion.content}")
         return parse_step(
             completion.content,
-            max_choices=self._flow.choice_slots - 1,
-            max_label_chars=self._flow.max_label_chars,
+            max_choices=self._flow.choices.slots - 1,
+            max_label_chars=self._flow.choices.max_label_chars,
         )
 
     async def _fail(self, generation: int) -> None:
@@ -170,7 +170,7 @@ class KioskDialogue:
             self._session.apply_error(time.monotonic())
 
     async def _hold_thinking(self) -> None:
-        remain = self._flow.thinking_min_sec - (time.monotonic() - self._think_started)
+        remain = self._flow.timing.thinking_min_sec - (time.monotonic() - self._think_started)
         if remain > 0:
             await asyncio.sleep(remain)
 
@@ -179,9 +179,9 @@ class KioskDialogue:
         health = self._health.snapshot()
         return SessionSnapshot(
             view=state,
-            timeout_reading_label=self._flow.timeout_reading_label,
-            timeout_idle_label=self._flow.timeout_idle_label,
-            finish_map_label=self._flow.finish_map_label,
+            timeout_reading_label=self._flow.timeout.reading_label,
+            timeout_idle_label=self._flow.timeout.idle_label,
+            finish_map_label=self._flow.finish.map_label,
             stand_pins=self._pins(state.stand_indexes),
             lamp=_lamp(health, state.busy),
             lamp_detail=health.detail,

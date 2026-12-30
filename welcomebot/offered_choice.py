@@ -14,3 +14,4 @@ class OfferedChoice:
     zone: int
     kind: ChoiceKind
     avatar: str = ""
+    motion: str = ""

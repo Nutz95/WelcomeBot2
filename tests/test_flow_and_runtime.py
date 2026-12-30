@@ -15,20 +15,20 @@ from welcomebot.repo_paths import config_path
 
 def test_shipped_flow_reserves_the_last_slot() -> None:
     flow = load_flow(config_path("flow.yaml"))
-    assert flow.choice_slots == 4
-    assert flow.guides_offered == 3
-    assert flow.reset_choice_label == "On recommence"
-    assert "pédales" in flow.error_title
-    assert len(flow.thinking_hints) >= 10
+    assert flow.choices.slots == 4
+    assert flow.choices.guides_offered == 3
+    assert flow.choices.reset.label == "On recommence"
+    assert "pédales" in flow.error.title
+    assert len(flow.thinking.hints) >= 10
     assert flow.preview_mode == PreviewMode.camera
-    assert flow.finish_read_sec >= 0
-    assert flow.thinking_min_sec >= 0
-    assert flow.setup_retry_sec > 0
-    assert flow.setup_retry_hint != ""
-    assert flow.setup_error_hint != ""
+    assert flow.timing.finish_read_sec >= 0
+    assert flow.timing.thinking_min_sec >= 0
+    assert flow.timing.setup_retry_sec > 0
+    assert flow.setup.retry_hint != ""
+    assert flow.setup.error_hint != ""
     override = os.environ.get("WELCOMEBOT_IDLE_TIMEOUT_SEC", "").strip()
     expected = float(override) if override else 45.0
-    assert flow.session_idle_sec == expected
+    assert flow.timing.session_idle_sec == expected
 
 
 def test_flow_keeps_the_configured_finish_read(tmp_path: Path) -> None:
@@ -38,7 +38,7 @@ def test_flow_keeps_the_configured_finish_read(tmp_path: Path) -> None:
         re.sub(r"finish_read_sec:\s*[0-9.]+", "finish_read_sec: 22", source, count=1),
         encoding="utf-8",
     )
-    assert load_flow(path).finish_read_sec == 22
+    assert load_flow(path).timing.finish_read_sec == 22
 
 
 def test_shipped_runtime_disables_dialogue_reasoning_at_32k() -> None:

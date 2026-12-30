@@ -4,21 +4,24 @@ import pygame
 
 from welcomebot.display_frame import DisplayFrame
 from welcomebot.display_frame_builder import build_display_frame
+from welcomebot.i_display_size import IDisplaySize
 
 
 class SoftwareFramePresenter:
     """CPU rotate and flip, used when the SDL2 renderer cannot start."""
 
-    def __init__(self) -> None:
+    def __init__(self, display_size: IDisplaySize) -> None:
+        self._display_size = display_size
         self._screen: pygame.Surface | None = None
 
     def open(self, fullscreen: bool, orientation_raw: str) -> DisplayFrame:
-        """Open a software pygame window."""
+        """Open a software pygame window at the live display size."""
         pygame.init()
         if fullscreen:
             self._screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
-            self._screen = pygame.display.set_mode((1280, 720), pygame.RESIZABLE)
+            size = self._display_size.current()
+            self._screen = pygame.display.set_mode((size.width, size.height), pygame.RESIZABLE)
         pygame.display.set_caption("WelcomeBot")
         return self.current_frame(orientation_raw)
 

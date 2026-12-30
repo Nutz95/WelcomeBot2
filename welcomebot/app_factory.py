@@ -46,10 +46,12 @@ async def _lifespan(app: FastAPI):
         kiosk=kiosk.dialogue,
         flow=kiosk.flow,
         cam_stream_url=cam_stream_url(),
+        stand_count=kiosk.stand_count,
+        persona_count=kiosk.persona_count,
     )
     health_task = asyncio.create_task(kiosk.health.loop())
     profile_task = asyncio.create_task(
-        boot_kiosk(kiosk.client, kiosk.profiler, kiosk.dialogue, kiosk.flow.setup_retry_sec)
+        boot_kiosk(kiosk.client, kiosk.profiler, kiosk.dialogue, kiosk.flow.timing.setup_retry_sec)
     )
     try:
         bridge.start()

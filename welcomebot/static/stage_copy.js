@@ -43,8 +43,11 @@ export class StageCopy {
     if (!visible || snapshot.guide_avatar === this._badgeSrc) {
       return;
     }
+    if (!snapshot.guide_motion) {
+      throw new Error("guide motion is missing");
+    }
     this._badgeSrc = snapshot.guide_avatar;
     this._badge.src = snapshot.guide_avatar;
-    this._badge.className = `guide-badge guide-badge--${snapshot.guide_motion || "plain"}`;
+    this._badge.className = `guide-badge guide-badge--${snapshot.guide_motion}`;
   }
 }
